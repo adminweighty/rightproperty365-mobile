@@ -137,7 +137,7 @@ void main() {
     test('the place first; nothing more when the clocks agree', () {
       expect(
         MarketTime.format(at, 'Africa/Harare'),
-        'Sat 2 Mar 2030, 10:00 (Harare time)',
+        'Sat 2 Mar 2030, 10:00 Harare time',
       );
     });
 
@@ -145,7 +145,7 @@ void main() {
       ViewerTime.use(zone('Europe/London'));
       expect(
         MarketTime.format(at, 'Africa/Harare'),
-        'Sat 2 Mar 2030, 10:00 (Harare time) (08:00 your time)',
+        'Sat 2 Mar 2030, 10:00 Harare time (08:00 your time)',
       );
     });
 
@@ -154,7 +154,7 @@ void main() {
       final morning = DateTime.utc(2030, 3, 2, 6); // 08:00 Sat in Harare
       expect(
         MarketTime.format(morning, 'Africa/Harare'),
-        'Sat 2 Mar 2030, 08:00 (Harare time) (Fri 1 Mar, 22:00 your time)',
+        'Sat 2 Mar 2030, 08:00 Harare time (Fri 1 Mar, 22:00 your time)',
       );
     });
   });

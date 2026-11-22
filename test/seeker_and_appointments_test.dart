@@ -197,7 +197,7 @@ void main() {
       expect(MarketTime.inZone(utc, 'Africa/Harare').hour, 10);
       expect(
         MarketTime.format(utc, 'Africa/Harare'),
-        'Sat 2 Mar 2030, 10:00 (Harare time)',
+        'Sat 2 Mar 2030, 10:00 Harare time',
       );
       // London keeps summer time: 12:00 in July is 11:00 UTC.
       expect(
@@ -352,7 +352,7 @@ void main() {
       await settle(tester);
       expect(
         find.textContaining(
-          'They proposed Sun 3 Mar 2030, 11:00 (Harare time)',
+          'They proposed Sun 3 Mar 2030, 11:00 Harare time',
         ),
         findsOneWidget,
       );

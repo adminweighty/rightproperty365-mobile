@@ -163,11 +163,11 @@ abstract final class ViewerTime {
     return ' ($when your time)';
   }
 
-  /// Class B: "Tue 18 Nov 2026, 14:30 (Harare time)", plus the viewer's
+  /// Class B: "Tue 18 Nov 2026, 14:30 Harare time", plus the viewer's
   /// time when it differs.
   static String place(DateTime utc, String placeZone) =>
       '${DateFormat('EEE d MMM y, HH:mm').format(MarketTime.inZone(utc, placeZone))} '
-      '(${MarketTime.zoneName(placeZone)} time)${alongside(utc, placeZone)}';
+      '${MarketTime.zoneName(placeZone)} time${alongside(utc, placeZone)}';
 
   /// Zones offered in the picker: the bundled tz database and the link
   /// names the app resolves (Africa/Harare among them), sorted.

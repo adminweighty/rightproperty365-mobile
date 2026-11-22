@@ -108,7 +108,7 @@ abstract final class MarketTime {
   }
 
   /// A place-bound time (class B of API 0.62.0), for example "Tue 18 Nov
-  /// 2026, 14:30 (Harare time)", with the viewer's own time alongside when
+  /// 2026, 14:30 Harare time" (the website's wording), with the viewer's own time alongside when
   /// their chosen zone shows another time: "(13:30 your time)".
   static String format(DateTime utc, String zone) =>
       ViewerTime.place(utc, zone);
