@@ -8,6 +8,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import 'legal.dart';
+import '../../core/viewer_time.dart';
 
 /// Above every screen while a legal document waits for acceptance. It never
 /// stands in the way: "Later" hides it until the app starts again.
@@ -214,7 +215,7 @@ class _PendingDocumentState extends State<_PendingDocument> {
                   [
                     'Version ${item.version}',
                     if (from != null)
-                      'in effect from ${DateFormat('d MMMM y').format(from.toLocal())}',
+                      'in effect from ${ViewerTime.format(DateFormat('d MMMM y'), from)}',
                   ].join(', '),
                   style: text.bodySmall,
                 ),

@@ -14,6 +14,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
 import '../workspace/workspace.dart';
 import 'analytics_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _number = NumberFormat.decimalPattern('en');
 String _percent(double? v) =>
@@ -176,7 +177,7 @@ class _Report extends StatelessWidget {
     final days = DateFormat('d MMM');
     final refreshed = r.refreshedAt == null
         ? 'Not counted yet'
-        : 'Updated ${DateFormat('d MMM y, HH:mm').format(r.refreshedAt!.toLocal())}';
+        : 'Updated ${ViewerTime.format(DateFormat('d MMM y, HH:mm'), r.refreshedAt!)}';
 
     Widget tile(String label, int value, {Key? key}) => Semantics(
       container: true,

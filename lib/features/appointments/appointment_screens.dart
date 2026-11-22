@@ -9,6 +9,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../../core/market_time.dart';
+import '../../core/viewer_time.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
@@ -846,8 +847,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                   Text(e.describe(professional: pro), style: text.bodyLarge),
                   Text(
                     [
-                      DateFormat('d MMM y, HH:mm')
-                          .format(MarketTime.inZone(e.at, a.timezone)),
+                      ViewerTime.stamp(e.at),
                       if (e.startUtc != null && e.event != 'CANCELLED')
                         'for ${MarketTime.format(e.startUtc!, a.timezone)}',
                     ].join(' · '),

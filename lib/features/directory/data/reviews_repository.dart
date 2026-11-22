@@ -23,7 +23,7 @@ class ReviewReply {
 
   factory ReviewReply.fromJson(Map<String, dynamic> json) => ReviewReply(
     json['text'] as String? ?? '',
-    DateTime.parse(json['replied_at'] as String).toLocal(),
+    DateTime.parse(json['replied_at'] as String),
   );
 
   final String text;
@@ -61,7 +61,7 @@ class Review {
     final moderation = json['moderation'] as Map<String, dynamic>?;
     final can = json['can'] as Map<String, dynamic>? ?? const {};
     DateTime? at(String key) => switch (json[key]) {
-      final String s => DateTime.parse(s).toLocal(),
+      final String s => DateTime.parse(s),
       _ => null,
     };
     return Review(
@@ -194,7 +194,7 @@ class Eligibility {
             ),
             u['reason'] as String? ?? '',
             switch (u['eligible_from']) {
-              final String s => DateTime.parse(s).toLocal(),
+              final String s => DateTime.parse(s),
               _ => null,
             },
           ),

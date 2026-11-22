@@ -13,6 +13,7 @@ import '../../../core/widgets/brand.dart';
 import '../data/account_security.dart';
 import '../data/auth_repository.dart' show extractEmailToken;
 import 'auth_screens.dart' show FailureBox, emailPattern;
+import '../../../core/viewer_time.dart';
 
 final _when = DateFormat('d MMM y, HH:mm');
 
@@ -331,12 +332,12 @@ class _DevicesState extends State<_Devices> {
                         ),
                         if (s.lastSeenAt != null)
                           Text(
-                            'Last active ${_when.format(s.lastSeenAt!.toLocal())}',
+                            'Last active ${ViewerTime.format(_when, s.lastSeenAt!)}',
                             style: text.bodyMedium,
                           ),
                         if (s.createdAt != null)
                           Text(
-                            'Signed in ${_when.format(s.createdAt!.toLocal())}',
+                            'Signed in ${ViewerTime.format(_when, s.createdAt!)}',
                             style: text.bodyMedium?.copyWith(color: c.muted),
                           ),
                       ],

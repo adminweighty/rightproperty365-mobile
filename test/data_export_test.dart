@@ -112,7 +112,13 @@ void main() {
     serve(test, {
       'GET /v1/me/data-export': (_) => {'export': exportJson('READY')},
     });
-    await pumpInApp(tester, test, const DataExportScreen(), textScale: 2);
+    await pumpInApp(
+      tester,
+      test,
+      const DataExportScreen(),
+      textScale: 2,
+      size: const Size(390, 3000),
+    );
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(

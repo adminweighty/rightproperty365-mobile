@@ -12,6 +12,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
 import '../listings/data/listing.dart';
 import 'saved_searches.dart';
+import '../../core/viewer_time.dart';
 
 /// The search screen for [search], with the filters the app has.
 String savedSearchRoute(SavedSearch search) {
@@ -300,7 +301,7 @@ class _SavedSearchesScreenState extends State<SavedSearchesScreen> {
                     Text(s.name, style: text.titleMedium),
                     if (s.lastAlertAt != null)
                       Text(
-                        'Last alert ${when.format(s.lastAlertAt!.toLocal())}',
+                        'Last alert ${ViewerTime.format(when, s.lastAlertAt!)}',
                         style: text.bodyMedium,
                       ),
                     if (s.hasWebOnlyFilters)

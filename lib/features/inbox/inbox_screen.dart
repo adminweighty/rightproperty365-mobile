@@ -14,6 +14,7 @@ import '../../core/widgets/brand.dart';
 import '../team/assign_sheet.dart';
 import '../workspace/workspace.dart';
 import 'inbox_repository.dart';
+import '../../core/viewer_time.dart';
 
 /// Enquiries received by an Estate Agent, Agency Principal, Solicitor,
 /// Landlord, Property Seller or other professional.
@@ -163,8 +164,10 @@ class _EnquiryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    final received = DateFormat('d MMM y, HH:mm')
-        .format(enquiry.receivedAt.toLocal());
+    final received = ViewerTime.format(
+      DateFormat('d MMM y, HH:mm'),
+      enquiry.receivedAt,
+    );
     final slug = enquiry.listingSlug;
 
     Widget detail(IconData icon, String value) => Padding(
@@ -287,7 +290,7 @@ class _EnquiryCard extends StatelessWidget {
             if (enquiry.businessId != null)
               enquiry.repliedAt != null
                   ? Text(
-                      'Marked replied ${DateFormat('d MMM y').format(enquiry.repliedAt!.toLocal())}',
+                      'Marked replied ${ViewerTime.format(DateFormat('d MMM y'), enquiry.repliedAt!)}',
                       key: Key('replied-${enquiry.reference}'),
                       style: text.bodySmall,
                     )

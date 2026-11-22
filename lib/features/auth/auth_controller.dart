@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/viewer_time.dart';
 import 'data/auth_models.dart';
 import 'data/auth_repository.dart';
 import 'data/token_store.dart';
@@ -20,6 +21,15 @@ class AuthController extends ChangeNotifier {
 
   User? _user;
   User? get user => _user;
+
+  /// Screens hear of every change; times follow the person's setting, and
+  /// go back to market time when they sign out.
+  @override
+  void notifyListeners() {
+    ViewerTime.use(_user?.timeZone);
+    super.notifyListeners();
+  }
+
   bool get signedIn => _user != null;
 
   AuthRepository get repository => _repository;

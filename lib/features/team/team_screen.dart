@@ -10,6 +10,7 @@ import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox, emailPattern;
 import 'team_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 
@@ -358,7 +359,7 @@ class _MemberCard extends StatelessWidget {
                   if (joined != null) ...[
                     const SizedBox(height: Space.x1),
                     Text(
-                      'Joined ${_day.format(joined.toLocal())}',
+                      'Joined ${ViewerTime.format(_day, joined)}',
                       style: text.bodySmall?.copyWith(color: c.muted),
                     ),
                   ],
@@ -460,7 +461,7 @@ class _InvitationRow extends StatelessWidget {
                 Text(
                   invitation.expired
                       ? '${invitation.roleLabel} · Expired. Invite again to send a new link.'
-                      : '${invitation.roleLabel} · Until ${_day.format(invitation.expiresAt.toLocal())}'
+                      : '${invitation.roleLabel} · Until ${ViewerTime.format(_day, invitation.expiresAt)}'
                             '${invitation.invitedBy.isEmpty ? '' : ' · From ${invitation.invitedBy}'}',
                   style: text.bodyMedium,
                 ),

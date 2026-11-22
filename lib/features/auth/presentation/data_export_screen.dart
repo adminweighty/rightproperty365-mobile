@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/widgets/async_view.dart';
 import '../data/data_export.dart';
 import 'auth_screens.dart' show FailureBox;
+import '../../../core/viewer_time.dart';
 
 final _when = DateFormat('d MMM y, HH:mm');
 
@@ -106,7 +107,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
         'Being prepared. We email you and tell you here when it is ready, '
             'usually within minutes.',
       ExportStatus.ready =>
-        'Ready${e!.expiresAt == null ? '' : ' until ${_when.format(e.expiresAt!.toLocal())}'}'
+        'Ready${e!.expiresAt == null ? '' : ' until ${ViewerTime.format(_when, e.expiresAt!)}'}'
             '${e.sizeLabel == null ? '' : ' · ${e.sizeLabel}'}.',
       ExportStatus.expired =>
         'Your last copy has expired and was deleted. Ask for a new one.',
@@ -154,7 +155,7 @@ class _DataExportScreenState extends State<DataExportScreen> {
                     Text(state, style: text.bodyLarge),
                     if (e.requestedAt != null)
                       Text(
-                        'Asked for ${_when.format(e.requestedAt!.toLocal())}',
+                        'Asked for ${ViewerTime.format(_when, e.requestedAt!)}',
                         style: text.bodyMedium,
                       ),
                   ],

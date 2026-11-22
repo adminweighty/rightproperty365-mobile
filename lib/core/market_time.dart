@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
+import 'viewer_time.dart';
 
 /// Times shown in the market's own time zone, as the API asks
 /// (`Appointment.timezone`, an IANA name such as `Africa/Harare`), and named.
@@ -13,6 +14,7 @@ abstract final class MarketTime {
       tzdata.initializeTimeZones();
       _loaded = true;
     }
+    if (zone == 'UTC') return tz.UTC;
     for (final name in [zone, ?_aliases[zone]]) {
       try {
         return tz.getLocation(name);
@@ -105,10 +107,23 @@ abstract final class MarketTime {
     ).toUtc();
   }
 
-  /// For example "Tue 18 Nov 2026, 14:30 (Harare time)".
+  /// A place-bound time (class B of API 0.62.0), for example "Tue 18 Nov
+  /// 2026, 14:30 (Harare time)", with the viewer's own time alongside when
+  /// their chosen zone shows another time: "(13:30 your time)".
   static String format(DateTime utc, String zone) =>
-      '${DateFormat('EEE d MMM y, HH:mm').format(inZone(utc, zone))} '
-      '(${zoneName(zone)} time)';
+      ViewerTime.place(utc, zone);
+
+  /// Every zone name the app can show: the bundled tz database and the
+  /// link names above, sorted.
+  static List<String> zoneNames() {
+    _location('UTC');
+    return {
+      for (final name in tz.timeZoneDatabase.locations.keys)
+        if (name.contains('/') || name == 'UTC') name,
+      ..._aliases.keys,
+      'UTC',
+    }.toList()..sort();
+  }
 
   /// The city part of an IANA name: `Africa/Harare` is "Harare".
   static String zoneName(String zone) {

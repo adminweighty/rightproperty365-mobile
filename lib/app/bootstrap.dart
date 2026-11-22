@@ -29,6 +29,7 @@ import '../features/listings/data/listing_reports.dart';
 import '../features/saved/saved_searches.dart';
 import '../features/auth/data/account_security.dart';
 import '../features/auth/data/data_export.dart';
+import '../features/auth/data/time_zone.dart';
 import '../features/billing/invoices.dart';
 import '../features/listings/manage/my_listings.dart';
 import '../features/contacts/contacts_repository.dart';
@@ -201,6 +202,7 @@ Future<AppServices> bootstrap({AssetBundle? bundle}) async {
     savedSearches: SavedSearchesRepository(api),
     listingReports: ListingReportsRepository(api),
     dataExport: DataExportRepository(api),
+    timeZone: TimeZoneRepository(api),
     saveFile: _saveFile,
     myAppointments: ApiMyAppointmentsRepository(api),
     receivedAppointments: ApiReceivedAppointmentsRepository(api),

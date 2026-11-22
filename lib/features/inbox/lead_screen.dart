@@ -12,6 +12,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_screens.dart';
 import '../property_requests/presentation/request_thread.dart';
 import 'lead_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
@@ -211,7 +212,7 @@ class _LeadScreenState extends State<LeadScreen> {
                     children: [
                       Text(n.body, style: text.bodyLarge),
                       Text(
-                        '${n.mine ? 'You' : n.author} · ${_stamp.format(n.at.toLocal())}',
+                        '${n.mine ? 'You' : n.author} · ${ViewerTime.format(_stamp, n.at)}',
                         style: text.bodySmall,
                       ),
                     ],
@@ -272,7 +273,7 @@ class _LeadScreenState extends State<LeadScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.x2),
             child: Text(
-              '${t.label}${t.who == null ? '' : ' · ${t.who}'} · ${_stamp.format(t.at.toLocal())}',
+              '${t.label}${t.who == null ? '' : ' · ${t.who}'} · ${ViewerTime.format(_stamp, t.at)}',
               style: text.bodyLarge,
             ),
           ),

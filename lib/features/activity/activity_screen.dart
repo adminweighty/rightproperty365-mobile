@@ -19,6 +19,7 @@ import '../properties/my_tenancy.dart';
 import 'activity_store.dart';
 import 'my_request_screen.dart';
 import 'my_requests_repository.dart';
+import '../../core/viewer_time.dart';
 
 /// The customer's requests, viewings and saved properties.
 ///
@@ -304,7 +305,10 @@ class _RequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    final sent = DateFormat('d MMM y, HH:mm').format(request.sentAt.toLocal());
+    final sent = ViewerTime.format(
+      DateFormat('d MMM y, HH:mm'),
+      request.sentAt,
+    );
     final status = enquiryStatusLabel(request.status);
     return BrandCard(
       onTap: () => context.push(request.route),

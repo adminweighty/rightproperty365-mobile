@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/market_time.dart';
+import '../../core/viewer_time.dart';
 import '../../core/widgets/searchable_select.dart';
 import 'availability.dart';
 
@@ -196,7 +197,8 @@ class _SlotPickerState extends State<SlotPicker> {
             ChoiceChip(
               key: Key('slot-${s.startUtc.toUtc().toIso8601String()}'),
               label: Text(
-                timeLabel.format(MarketTime.inZone(s.startUtc, slots.timezone)),
+                '${timeLabel.format(MarketTime.inZone(s.startUtc, slots.timezone))}'
+                '${ViewerTime.alongside(s.startUtc, slots.timezone)}',
               ),
               selected: selected == s.startUtc,
               onSelected: (on) => widget.onSelected(on ? s.startUtc : null),

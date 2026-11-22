@@ -16,6 +16,7 @@ import '../features/listings/data/listing_reports.dart';
 import '../features/saved/saved_searches.dart';
 import '../features/auth/data/account_security.dart';
 import '../features/auth/data/data_export.dart';
+import '../features/auth/data/time_zone.dart';
 import '../features/billing/invoices.dart';
 import '../features/listings/manage/my_listings.dart';
 import '../features/contacts/contacts_repository.dart';
@@ -73,6 +74,7 @@ class AppServices {
     required this.savedSearches,
     required this.listingReports,
     required this.dataExport,
+    required this.timeZone,
     required this.saveFile,
     required this.myAppointments,
     required this.receivedAppointments,
@@ -220,6 +222,9 @@ class AppServices {
 
   /// A copy of the person's own data (API 0.55.0).
   final DataExportRepository dataExport;
+
+  /// The person's own time zone for showing times (API 0.62.0).
+  final TimeZoneRepository timeZone;
 
   /// Hands a downloaded file to the phone's "save as" screen; false when
   /// the person cancelled.

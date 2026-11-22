@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../api/offline.dart';
+import '../viewer_time.dart';
 
 /// Above every screen while the API cannot be reached: says so plainly,
 /// and how old what is shown is.
@@ -67,7 +68,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                               ? 'You are offline. Anything new needs a '
                                     'connection; nothing is sent until then.'
                               : 'You are offline. Showing what this phone '
-                                    'saved on ${DateFormat('d MMM, HH:mm').format(from.toLocal())}.',
+                                    'saved on ${ViewerTime.format(DateFormat('d MMM, HH:mm'), from)}.',
                           style: text.bodyMedium,
                         ),
                       ),

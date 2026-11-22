@@ -5,6 +5,7 @@ import '../features/appointments/availability_screen.dart';
 import '../features/saved/saved_searches_screen.dart';
 import '../features/auth/presentation/account_security_screen.dart';
 import '../features/auth/presentation/data_export_screen.dart';
+import '../features/auth/presentation/time_zone_screen.dart';
 import '../features/activity/my_request_screen.dart';
 import '../features/analytics/statistics_screen.dart';
 import '../features/ledger/books_screens.dart';
@@ -70,6 +71,7 @@ abstract final class Routes {
   static const deleteAccount = '/account-management/delete';
   static const accountSecurity = '/account-management/security';
   static const dataExport = '/account-management/data-export';
+  static const timeZone = '/account-management/time-zone';
 
   /// The professional's appointment availability and consultation services
   /// (API 0.51.0).
@@ -664,6 +666,10 @@ GoRouter buildRouter() => GoRouter(
         GoRoute(
           path: 'data-export',
           builder: (context, state) => const DataExportScreen(),
+        ),
+        GoRoute(
+          path: 'time-zone',
+          builder: (context, state) => const TimeZoneScreen(),
         ),
       ],
     ),

@@ -14,6 +14,7 @@ import '../../core/widgets/brand.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import 'application_models.dart';
 import 'applications_repository.dart';
+import '../../core/viewer_time.dart';
 
 /// Applying for a property: the form's sections one step at a time, then a
 /// review, then the reference. Answers save themselves as they are typed
@@ -959,7 +960,7 @@ class _MyApplicationScreenState extends State<MyApplicationScreen> {
                   children: [
                     Text(e.label, style: text.bodyLarge),
                     if (e.message != null) Text(e.message!),
-                    Text(stamp.format(e.at.toLocal()), style: text.bodySmall),
+                    Text(ViewerTime.format(stamp, e.at), style: text.bodySmall),
                   ],
                 ),
               ),

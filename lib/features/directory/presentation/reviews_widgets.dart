@@ -15,6 +15,7 @@ import '../../contacts/contacts_repository.dart' show ContactBook;
 import '../../contacts/contacts_screens.dart' show contactBooks;
 import '../../workspace/workspace.dart';
 import '../data/reviews_repository.dart';
+import '../../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 
@@ -94,7 +95,7 @@ class ReviewCard extends StatelessWidget {
             [
               _basisLabel(r.basisKind),
               ?r.basisReference,
-              if (when != null) _day.format(when),
+              if (when != null) ViewerTime.format(_day, when),
             ].where((s) => s.isNotEmpty).join(' · '),
             style: text.bodySmall,
           ),
@@ -127,7 +128,10 @@ class ReviewCard extends StatelessWidget {
                     style: text.titleSmall,
                   ),
                   Text(r.reply!.text, style: text.bodyMedium),
-                  Text(_day.format(r.reply!.repliedAt), style: text.bodySmall),
+                  Text(
+                    ViewerTime.format(_day, r.reply!.repliedAt),
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),

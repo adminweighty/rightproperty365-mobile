@@ -14,6 +14,7 @@ import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
 import '../signing/pdf_pages.dart';
 import 'lease_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 final _when = DateFormat('d MMM y, HH:mm');
@@ -572,7 +573,7 @@ class _LeaseDetailScreenState extends State<LeaseDetailScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.x1),
               child: Text(
-                '${_when.format(e.at.toLocal())} · ${leaseEventLabel(e.action)}'
+                '${ViewerTime.format(_when, e.at)} · ${leaseEventLabel(e.action)}'
                 '${e.actorName.isEmpty ? '' : ' · ${e.actorName}'}',
                 style: text.bodyMedium,
               ),

@@ -19,6 +19,7 @@ import 'adopt_stamp.dart';
 import 'pdf_pages.dart';
 import 'signing_repository.dart';
 import 'stamp.dart';
+import '../../core/viewer_time.dart';
 
 final _when = DateFormat('d MMM y, HH:mm');
 String _today() => DateFormat('d MMM y').format(DateTime.now());
@@ -245,7 +246,7 @@ class _Finished extends StatelessWidget {
             : 'This document is complete',
         body:
             'Everyone has finished'
-            '${view.completedAt == null ? '' : ' (${_when.format(view.completedAt!.toLocal())})'}. '
+            '${view.completedAt == null ? '' : ' (${ViewerTime.format(_when, view.completedAt!)})'}. '
             'The final PDF has every signature and an audit report on its last page. '
             'We have emailed a copy to everyone.',
         good: true,
@@ -261,7 +262,7 @@ class _Finished extends StatelessWidget {
                   : 'You have signed this document'),
         body:
             '${approver ? 'You approved' : 'You signed'}'
-            '${at == null ? '' : ' on ${_when.format(at.toLocal())}'}. We will email '
+            '${at == null ? '' : ' on ${ViewerTime.format(_when, at)}'}. We will email '
             'everyone the completed copy once the others have finished.',
         good: true,
       );
@@ -291,7 +292,7 @@ class _Finished extends StatelessWidget {
       return (
         title: 'This document has expired',
         body:
-            'It could be signed until ${_when.format(view.expiresAt.toLocal())}. Ask the '
+            'It could be signed until ${ViewerTime.format(_when, view.expiresAt)}. Ask the '
             'sender to send it again if it still needs your signature.',
         good: false,
       );
@@ -990,7 +991,7 @@ class _GuidedState extends State<_Guided> {
                     const SizedBox(height: Space.x3),
                     Text(
                       '${view.approver ? 'Read it, then approve it at the end. You do not sign it.' : 'Press Start to go to each field you need to fill in. Yellow boxes are yours. Your name and the date are filled in for you.${_mine.any((f) => f.type == 'STAMP') ? ' You also add your company stamp.' : ''}'} '
-                      'It can be signed until ${_when.format(view.expiresAt.toLocal())}.',
+                      'It can be signed until ${ViewerTime.format(_when, view.expiresAt)}.',
                       style: text.bodyMedium,
                     ),
                     if (_notice != null) ...[

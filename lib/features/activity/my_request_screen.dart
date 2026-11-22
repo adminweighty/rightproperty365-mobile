@@ -11,6 +11,7 @@ import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../property_requests/presentation/request_thread.dart';
 import 'my_requests_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
@@ -54,7 +55,7 @@ class MyRequestCard extends StatelessWidget {
               ],
             ),
             Text(
-              '${request.typeLabel} · ${_stamp.format(request.createdAt.toLocal())}',
+              '${request.typeLabel} · ${ViewerTime.format(_stamp, request.createdAt)}',
               style: text.bodyMedium,
             ),
             Text(request.reference, style: text.bodySmall),
@@ -182,7 +183,7 @@ class _MyRequestScreenState extends State<MyRequestScreen> {
                   padding: const EdgeInsets.only(bottom: Space.x2),
                   child: Text(
                     '${e.received ? 'Received' : 'Now ${e.label.toLowerCase()}'} · '
-                    '${_stamp.format(e.at.toLocal())}',
+                    '${ViewerTime.format(_stamp, e.at)}',
                     style: text.bodyLarge,
                   ),
                 ),

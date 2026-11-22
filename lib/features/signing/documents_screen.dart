@@ -13,6 +13,7 @@ import 'adopt_stamp.dart';
 import 'signing_repository.dart';
 import 'signing_screen.dart';
 import 'stamp.dart';
+import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 
@@ -144,8 +145,8 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: Space.x1),
             Text(
               request.completedAt != null
-                  ? 'Completed ${_day.format(request.completedAt!.toLocal())}'
-                  : 'Open until ${_day.format(request.expiresAt.toLocal())}',
+                  ? 'Completed ${ViewerTime.format(_day, request.completedAt!)}'
+                  : 'Open until ${ViewerTime.format(_day, request.expiresAt)}',
               style: text.bodySmall?.copyWith(color: c.muted),
             ),
             const SizedBox(height: Space.x3),

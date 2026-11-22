@@ -181,7 +181,11 @@ void main() {
         const LeadScreen(requestId: 'req-9'),
         'GET /v1/agent/property-requests/req-9',
       ),
-      ('a listing', const MyListingScreen(id: 'l-9'), 'GET /v1/me/listings/l-9'),
+      (
+        'a listing',
+        const MyListingScreen(id: 'l-9'),
+        'GET /v1/me/listings/l-9',
+      ),
       (
         'a ledger entry',
         const LedgerEntryScreen(book: book, id: 'e-9'),

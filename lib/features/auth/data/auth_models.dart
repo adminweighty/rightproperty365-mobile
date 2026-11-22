@@ -1,4 +1,5 @@
 import '../../../core/terminology.dart';
+import '../../../core/viewer_time.dart';
 
 /// The question a registration must answer (GET /v1/auth/captcha). It is
 /// valid until [expiresAt] and for one attempt only; never cache it.
@@ -132,6 +133,7 @@ class User {
     this.accountRoles = const [],
     this.platformRoles = const [],
     this.memberships = const [],
+    this.timeZone = TimeZoneSetting.fallback,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -162,6 +164,7 @@ class User {
           branchId: m['branch_id'] as String?,
         ),
     ],
+    timeZone: TimeZoneSetting.fromJson(json['time_zone']),
   );
 
   final String id;
@@ -171,6 +174,21 @@ class User {
   final List<AccountRole> accountRoles;
   final List<String> platformRoles;
   final List<Membership> memberships;
+
+  /// How the person sees times (API 0.62.0); market time by default.
+  final TimeZoneSetting timeZone;
+
+  /// The same person with another time zone setting.
+  User withTimeZone(TimeZoneSetting setting) => User(
+    id: id,
+    name: name,
+    email: email,
+    emailVerified: emailVerified,
+    accountRoles: accountRoles,
+    platformRoles: platformRoles,
+    memberships: memberships,
+    timeZone: setting,
+  );
 
   /// Pinned to a branch in some organisation: its lists leave out the other
   /// branches' items (API 0.57.0).

@@ -112,7 +112,7 @@ class TimelineItem {
     return TimelineItem(
       id: json['id'] as String,
       type: json['type'] as String? ?? '',
-      at: DateTime.parse(json['at'] as String).toLocal(),
+      at: DateTime.parse(json['at'] as String),
       actorName: actor['name'] as String? ?? '',
       actorKind: actor['kind'] as String? ?? 'SYSTEM',
       you: actor['you'] as bool? ?? false,
@@ -231,7 +231,7 @@ class MaintenanceRequest {
         for (final t in json['timeline'] as List? ?? const [])
           TimelineItem.fromJson(t as Map<String, dynamic>),
       ],
-      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      createdAt: DateTime.parse(json['created_at'] as String),
       canEdit: can['edit'] as bool? ?? false,
       transitions: [
         for (final t in can['transitions'] as List? ?? const []) t as String,

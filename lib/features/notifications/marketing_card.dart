@@ -7,6 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import 'marketing_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 
@@ -117,7 +118,7 @@ class _MarketingCardState extends State<MarketingCard> {
                       padding: const EdgeInsets.only(top: Space.x1),
                       child: Text(
                         '${p.last!.optIn ? 'Turned on' : 'Turned off'} '
-                        '${_day.format(p.last!.changedAt)}'
+                        '${ViewerTime.format(_day, p.last!.changedAt)}'
                         '${p.last!.where.isEmpty ? '' : ' ${p.last!.where}'}.',
                         key: const Key('marketing-last'),
                         style: text.bodySmall,
@@ -136,7 +137,7 @@ class _MarketingCardState extends State<MarketingCard> {
                             Align(
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                '${_day.format(h.changedAt)}: '
+                                '${ViewerTime.format(_day, h.changedAt)}: '
                                 '${h.optIn ? 'on' : 'off'}'
                                 '${h.where.isEmpty ? '' : ' ${h.where}'}',
                                 style: text.bodySmall,

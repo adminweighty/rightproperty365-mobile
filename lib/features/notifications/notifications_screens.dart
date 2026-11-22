@@ -14,6 +14,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import 'marketing_card.dart';
 import 'notification_links.dart';
 import 'notifications_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
@@ -234,7 +235,7 @@ class _NotificationCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel:
           '${item.unread ? 'Unread. ' : ''}${item.title}. ${item.body}. '
-          '${_stamp.format(item.createdAt)}',
+          '${ViewerTime.format(_stamp, item.createdAt)}',
       child: Padding(
         padding: const EdgeInsets.all(Space.x4),
         child: Row(
@@ -263,7 +264,10 @@ class _NotificationCard extends StatelessWidget {
                   ),
                   if (item.body.isNotEmpty)
                     Text(item.body, style: text.bodyMedium),
-                  Text(_stamp.format(item.createdAt), style: text.bodySmall),
+                  Text(
+                    ViewerTime.format(_stamp, item.createdAt),
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),

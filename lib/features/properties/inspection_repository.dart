@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../core/api/api_client.dart';
 import '../applications/applications_repository.dart'
     show ChosenFile, fileContentType;
+import '../../core/viewer_time.dart';
 
 /// Inspections, part (d) (API 0.36.3): a checklist copied from a template,
 /// a finding per item (OK, Needs attention, Damaged, Not applicable) with a
@@ -135,6 +136,7 @@ class Inspection {
     this.inspectorName,
     this.templateLabel,
     this.completedAt,
+    this.timeZone,
     this.areas = const [],
     this.summary = '',
     this.tenantSignOff,
@@ -157,7 +159,7 @@ class Inspection {
     final baseline = json['baseline'] as Map<String, dynamic>?;
     final can = json['can'] as Map<String, dynamic>? ?? const {};
     DateTime? at(String key) => switch (json[key]) {
-      final String s => DateTime.parse(s).toLocal(),
+      final String s => DateTime.parse(s),
       _ => null,
     };
     return Inspection(
@@ -176,6 +178,7 @@ class Inspection {
       ],
       scheduledFor: at('scheduled_for')!,
       completedAt: at('completed_at'),
+      timeZone: json['time_zone'] as String?,
       inspectorName:
           (json['inspector'] as Map<String, dynamic>?)?['name'] as String?,
       templateLabel:
@@ -217,6 +220,12 @@ class Inspection {
   final List<String> tenants;
   final DateTime scheduledFor;
   final DateTime? completedAt;
+
+  /// The property market's zone (API 0.62.0): the inspection happens there.
+  final String? timeZone;
+
+  /// Where the inspection's clock is read; the viewer's market before 0.62.
+  String get placeZone => timeZone ?? ViewerTime.marketZone;
   final String? inspectorName;
   final String? templateLabel;
   final InspectionProgress progress;

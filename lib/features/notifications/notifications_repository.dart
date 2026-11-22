@@ -23,9 +23,9 @@ class AppNotification {
         body: json['body'] as String? ?? '',
         link: json['link'] as String? ?? '',
         reference: json['reference'] as String?,
-        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+        createdAt: DateTime.parse(json['created_at'] as String),
         readAt: switch (json['read_at']) {
-          final String at => DateTime.parse(at).toLocal(),
+          final String at => DateTime.parse(at),
           _ => null,
         },
       );
@@ -96,7 +96,7 @@ class NotificationPreference {
         email: json['email'] as bool? ?? true,
         push: json['push'] as bool? ?? true,
         changedAt: switch (json['changed_at']) {
-          final String at => DateTime.parse(at).toLocal(),
+          final String at => DateTime.parse(at),
           _ => null,
         },
       );

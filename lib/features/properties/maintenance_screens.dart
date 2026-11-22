@@ -20,6 +20,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_repository.dart' show ContactBook;
 import 'maintenance_repository.dart';
 import 'properties_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _iso = DateFormat('yyyy-MM-dd');
 final _stamp = DateFormat('d MMM y, HH:mm');
@@ -614,7 +615,7 @@ class _Timeline extends StatelessWidget {
                   ),
                   if (t.text != null && t.text!.isNotEmpty)
                     Text(t.text!, style: text.bodyMedium),
-                  Text(_stamp.format(t.at), style: text.bodySmall),
+                  Text(ViewerTime.format(_stamp, t.at), style: text.bodySmall),
                 ],
               ),
             ),
@@ -816,7 +817,7 @@ class _MaintenanceRequestScreenState extends State<MaintenanceRequestScreen> {
                 Text(
                   'Raised by ${r.raisedByName}'
                   '${r.raisedByKind == 'TENANT' ? ' (tenant)' : ''}, '
-                  '${_stamp.format(r.createdAt)}',
+                  '${ViewerTime.format(_stamp, r.createdAt)}',
                   style: text.bodyMedium,
                 ),
               if (r.tenants.isNotEmpty)

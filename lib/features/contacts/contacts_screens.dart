@@ -18,6 +18,7 @@ import '../auth/data/auth_models.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../workspace/workspace.dart';
 import 'contacts_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 final _stamp = DateFormat('d MMM y, HH:mm');
@@ -338,7 +339,7 @@ class _ContactCard extends StatelessWidget {
       if (c.typeLabel.isNotEmpty) c.typeLabel,
       if (c.ownerName != null) 'with ${c.ownerName}',
       if (c.lastContactAt != null)
-        'last contact ${_day.format(c.lastContactAt!.toLocal())}',
+        'last contact ${ViewerTime.format(_day, c.lastContactAt!)}',
     ].join(' · ');
     return BrandCard(
       key: Key('contact-${c.id}'),
@@ -573,7 +574,7 @@ class _ContactScreenState extends State<ContactScreen> {
           null => 'Marketing permission: not recorded',
           final granted =>
             'Marketing permission: ${granted ? 'given' : 'refused'}'
-                '${contact.marketingAt == null ? '' : ', ${_day.format(contact.marketingAt!.toLocal())}'}'
+                '${contact.marketingAt == null ? '' : ', ${ViewerTime.format(_day, contact.marketingAt!)}'}'
                 '${contact.marketingSource == null ? '' : ' (${contact.marketingSource})'}',
         }, style: text.bodyMedium),
         if (_failure != null) ...[
@@ -613,7 +614,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   ),
             title: Text(r.text),
             subtitle: Text(
-              '${r.overdue ? 'Overdue · ' : ''}${_stamp.format(r.dueAt.toLocal())}',
+              '${r.overdue ? 'Overdue · ' : ''}${ViewerTime.format(_stamp, r.dueAt)}',
               style: r.overdue ? TextStyle(color: c.danger) : null,
             ),
           ),
@@ -674,7 +675,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   'APPOINTMENT' => 'Appointment',
                   'BUSINESS_ENQUIRY' => 'Business enquiry',
                   _ => 'Property enquiry',
-                }} · ${i.reference} · ${_day.format(i.at.toLocal())}'
+                }} · ${i.reference} · ${ViewerTime.format(_day, i.at)}'
                 '${i.auto ? ' · matched by email or phone' : ''}',
               ),
             ),
@@ -710,7 +711,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   Text(e.text!, style: text.bodyMedium),
                 Text(
                   [
-                    _stamp.format(e.at.toLocal()),
+                    ViewerTime.format(_stamp, e.at),
                     ?e.actorName,
                     ?e.reference,
                   ].join(' · '),

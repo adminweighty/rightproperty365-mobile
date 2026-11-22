@@ -24,6 +24,7 @@ import 'package:rightproperty365/features/listings/data/listing_reports.dart';
 import 'package:rightproperty365/features/saved/saved_searches.dart';
 import 'package:rightproperty365/features/auth/data/account_security.dart';
 import 'package:rightproperty365/features/auth/data/data_export.dart';
+import 'package:rightproperty365/features/auth/data/time_zone.dart';
 import 'package:rightproperty365/features/billing/invoices.dart';
 import 'package:rightproperty365/features/listings/manage/my_listings.dart';
 import 'package:rightproperty365/features/contacts/contacts_repository.dart';
@@ -427,6 +428,7 @@ class TestServices {
       savedSearches: SavedSearchesRepository(workApi),
       listingReports: ListingReportsRepository(workApi),
       dataExport: DataExportRepository(workApi),
+      timeZone: TimeZoneRepository(workApi),
       saveFile: ({required name, required bytes, required mimeType}) async {
         savedFiles.add((name: name, bytes: bytes, mimeType: mimeType));
         return saveAccepted;

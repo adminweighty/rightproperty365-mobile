@@ -10,6 +10,7 @@ import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
+import '../../core/market_time.dart';
 import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
@@ -21,6 +22,7 @@ import '../contacts/contacts_repository.dart' show ContactBook;
 import '../signing/pdf_pages.dart' show PdfScreen;
 import 'inspection_repository.dart';
 import 'properties_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
@@ -87,8 +89,8 @@ class _InspectionCard extends StatelessWidget {
             Text('${i.typeLabel} · ${i.place}', style: text.titleMedium),
             Text(
               i.completedAt == null
-                  ? 'Scheduled ${_stamp.format(i.scheduledFor)}'
-                  : 'Completed ${_stamp.format(i.completedAt!)}',
+                  ? 'Scheduled ${MarketTime.format(i.scheduledFor, i.placeZone)}'
+                  : 'Completed ${ViewerTime.format(_stamp, i.completedAt!)}',
               style: text.bodyMedium,
             ),
             Text(
@@ -870,8 +872,8 @@ class _InspectionScreenState extends State<InspectionScreen> {
               ),
               Text(
                 i.completedAt == null
-                    ? 'Scheduled ${_stamp.format(i.scheduledFor)}'
-                    : 'Completed ${_stamp.format(i.completedAt!)}',
+                    ? 'Scheduled ${MarketTime.format(i.scheduledFor, i.placeZone)}'
+                    : 'Completed ${ViewerTime.format(_stamp, i.completedAt!)}',
                 style: text.bodyMedium,
               ),
               if (i.tenants.isNotEmpty)
@@ -1183,7 +1185,7 @@ class _MyInspectionScreenState extends State<MyInspectionScreen> {
             ),
             if (i.completedAt != null)
               Text(
-                'Completed ${_stamp.format(i.completedAt!)}',
+                'Completed ${ViewerTime.format(_stamp, i.completedAt!)}',
                 style: text.bodyMedium,
               ),
             if (i.baselineReference != null)

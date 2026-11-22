@@ -14,6 +14,7 @@ import '../appointments/appointment_screens.dart' show askForText;
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_repository.dart' show ContactBook;
 import 'application_models.dart';
+import '../../core/viewer_time.dart';
 
 const _statuses = {
   'SUBMITTED': 'Submitted',
@@ -413,7 +414,7 @@ class _ReceivedApplicationScreenState extends State<ReceivedApplicationScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.x2),
                   child: Text(
-                    '${n.text}\n${n.author} · ${stamp.format(n.at.toLocal())}',
+                    '${n.text}\n${n.author} · ${ViewerTime.format(stamp, n.at)}',
                   ),
                 ),
               Align(
@@ -433,7 +434,7 @@ class _ReceivedApplicationScreenState extends State<ReceivedApplicationScreen> {
                   padding: const EdgeInsets.only(bottom: Space.x2),
                   child: Text(
                     '${e.label}${e.message == null ? '' : ': ${e.message}'}\n'
-                    '${stamp.format(e.at.toLocal())}${e.actorName == null ? '' : ' · ${e.actorName}'}',
+                    '${ViewerTime.format(stamp, e.at)}${e.actorName == null ? '' : ' · ${e.actorName}'}',
                   ),
                 ),
             ],

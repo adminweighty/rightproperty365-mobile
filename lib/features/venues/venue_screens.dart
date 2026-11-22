@@ -18,6 +18,7 @@ import '../appointments/appointment_screens.dart' show askForText;
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_repository.dart' show ContactBook;
 import 'venue_repository.dart';
+import '../../core/viewer_time.dart';
 
 String _hours(int minutes) {
   final h = minutes / 60;
@@ -313,12 +314,11 @@ class _HourlyBookingScreenState extends State<HourlyBookingScreen> {
                 ),
             ],
           ),
-          if (phoneZone.isNotEmpty &&
-              MarketTime.inZone(_start!, zone).hour != _start!.toLocal().hour)
+          if (phoneZone.isNotEmpty && ViewerTime.differs(_start!, zone))
             Padding(
               padding: const EdgeInsets.only(top: Space.x2),
               child: Text(
-                'On your phone\'s clock that starts at ${DateFormat('HH:mm').format(_start!.toLocal())}.',
+                'On your clock (${ViewerTime.label}) that starts at ${DateFormat('HH:mm').format(ViewerTime.local(_start!))}.',
                 style: text.bodySmall,
               ),
             ),
@@ -1005,7 +1005,7 @@ class _VenueBookingScreenState extends State<VenueBookingScreen> {
                     child: Text(
                       '${e.action.replaceAll('_', ' ').toLowerCase()}'
                       '${e.reason == null ? '' : ': ${e.reason}'}\n'
-                      '${stamp.format(e.at.toLocal())}${e.actorName == null ? '' : ' · ${e.actorName}'}',
+                      '${ViewerTime.format(stamp, e.at)}${e.actorName == null ? '' : ' · ${e.actorName}'}',
                     ),
                   ),
               ],

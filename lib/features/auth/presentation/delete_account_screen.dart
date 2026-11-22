@@ -33,6 +33,15 @@ class AccountManagementScreen extends StatelessWidget {
             onTap: () => context.push(Routes.accountSecurity),
           ),
           ListTile(
+            key: const Key('open-time-zone'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.schedule),
+            title: const Text('Time zone'),
+            subtitle: const Text('Which clock messages and history show in'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.timeZone),
+          ),
+          ListTile(
             key: const Key('open-data-export'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.download_outlined),

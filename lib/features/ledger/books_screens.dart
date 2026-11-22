@@ -17,6 +17,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_repository.dart' show ContactBook;
 import '../applications/applications_repository.dart' show ChosenFile;
 import 'ledger_repository.dart';
+import '../../core/viewer_time.dart';
 
 final _iso = DateFormat('yyyy-MM-dd');
 String _day(String iso) => DateFormat('d MMM y').format(DateTime.parse(iso));
@@ -978,7 +979,7 @@ class _LedgerEntryScreenState extends State<LedgerEntryScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: Space.x2),
                     child: Text(
-                      '${n.text}\n${n.author} · ${stamp.format(n.at.toLocal())}',
+                      '${n.text}\n${n.author} · ${ViewerTime.format(stamp, n.at)}',
                     ),
                   ),
               ],

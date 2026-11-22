@@ -6,6 +6,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/api/api_client.dart';
 import '../../auth/presentation/auth_screens.dart' show FailureBox;
 import '../data/request_message.dart';
+import '../../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
@@ -125,7 +126,7 @@ class _Bubble extends StatelessWidget {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     final who = message.mine ? 'You' : message.authorName;
-    final when = _stamp.format(message.at.toLocal());
+    final when = ViewerTime.format(_stamp, message.at);
     return Semantics(
       container: true,
       label: '$who, $when',

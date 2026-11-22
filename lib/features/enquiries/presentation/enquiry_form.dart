@@ -10,6 +10,7 @@ import '../../../core/widgets/searchable_select.dart';
 import '../../appointments/slot_picker.dart';
 import '../../property_requests/data/property_request.dart';
 import '../data/enquiry.dart';
+import '../../../core/viewer_time.dart';
 
 /// What the customer entered. The screen that owns the form turns this into a
 /// listing request or a business enquiry.
@@ -209,7 +210,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
         label: Text(
           _slot == null
               ? 'Choose a preferred date and time (optional)'
-              : DateFormat('EEE d MMM y, HH:mm').format(_slot!.toLocal()),
+              : ViewerTime.format(DateFormat('EEE d MMM y, HH:mm'), _slot!),
         ),
       ),
       Padding(

@@ -21,6 +21,7 @@ import '../../directory/presentation/widgets/profile_widgets.dart';
 import '../data/listing.dart';
 import 'report_listing.dart';
 import 'widgets/listing_card.dart';
+import '../../../core/viewer_time.dart';
 
 class ListingDetailScreen extends StatefulWidget {
   const ListingDetailScreen({
@@ -262,7 +263,7 @@ class _Detail extends StatelessWidget {
                 ],
                 const SizedBox(height: Space.x4),
                 Text(
-                  'Listed ${DateFormat('d MMMM y').format(listing.publishedAt.toLocal())}'
+                  'Listed ${ViewerTime.format(DateFormat('d MMMM y'), listing.publishedAt)}'
                   ' · Reference ${listing.reference}',
                   style: text.bodySmall,
                 ),

@@ -14,10 +14,13 @@ import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
 import '../../auth/presentation/auth_screens.dart' show FailureBox;
 import 'my_listings.dart';
+import '../../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
 
-String expiryDate(ListingExpiry e) => _day.format(e.expiresAt.toLocal());
+/// A market day (API 0.62.0 class D): never moved by the viewer's zone.
+String expiryDate(ListingExpiry e) =>
+    ViewerTime.marketDay(e.expiresAt, pattern: _day.pattern!);
 
 /// Published or paused: the publication period is running (a pause never
 /// extends it).

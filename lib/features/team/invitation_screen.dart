@@ -12,6 +12,7 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/brand.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import 'team_repository.dart';
+import '../../core/viewer_time.dart';
 
 /// Joining a team from an invitation. The path matches the emailed link
 /// (`/invitations/{token}`); without a token the link can be pasted.
@@ -194,7 +195,7 @@ class _InvitationScreenState extends State<InvitationScreen> {
                         const SizedBox(height: Space.x2),
                         Text(
                           'Sent to ${invitation.emailMasked}. Open until '
-                          '${DateFormat('d MMM y, HH:mm').format(invitation.expiresAt.toLocal())}.',
+                          '${ViewerTime.format(DateFormat('d MMM y, HH:mm'), invitation.expiresAt)}.',
                           style: text.bodyMedium?.copyWith(color: c.muted),
                         ),
                       ],

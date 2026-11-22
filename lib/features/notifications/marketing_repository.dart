@@ -11,7 +11,7 @@ class MarketingChange {
   factory MarketingChange.fromJson(Map<String, dynamic> json) =>
       MarketingChange(
         optIn: json['marketing_opt_in'] as bool? ?? false,
-        changedAt: DateTime.parse(json['changed_at'] as String).toLocal(),
+        changedAt: DateTime.parse(json['changed_at'] as String),
         source: json['source'] as String?,
         context: json['context'] as String?,
       );

@@ -14,6 +14,7 @@ import '../analytics/analytics_tracker.dart';
 import '../listings/data/listing.dart';
 import '../listings/presentation/widgets/listing_card.dart';
 import 'saved_listings_repository.dart';
+import '../../core/viewer_time.dart';
 
 /// The heart that saves a listing. Signed out, it explains that saving
 /// needs an account, opens sign-in, and saves once the person is back.
@@ -290,7 +291,7 @@ class _SavedCard extends StatelessWidget {
             Text(item.priceText!, style: text.bodyLarge),
           if (item.place.isNotEmpty) Text(item.place, style: text.bodyMedium),
           Text(
-            '${item.reference} · saved ${DateFormat('d MMM y').format(item.savedAt.toLocal())}',
+            '${item.reference} · saved ${ViewerTime.format(DateFormat('d MMM y'), item.savedAt)}',
             style: text.bodySmall,
           ),
           Row(
