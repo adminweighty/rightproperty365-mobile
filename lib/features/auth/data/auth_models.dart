@@ -99,6 +99,7 @@ class Membership {
     required this.marketCode,
     required this.role,
     this.apiRoleLabel,
+    this.branchId,
   });
   final String organisationName;
   final String organisationKind;
@@ -107,6 +108,10 @@ class Membership {
 
   /// `role_label` from the API, when it sends one.
   final String? apiRoleLabel;
+
+  /// The branch the member is pinned to (API 0.61.1); null sees the whole
+  /// organisation.
+  final String? branchId;
 
   /// "Agency Principal", "Estate Agent", ... The API's wording wins.
   String get roleLabel =>
@@ -154,6 +159,7 @@ class User {
           marketCode: m['market_code'] as String,
           role: m['role'] as String,
           apiRoleLabel: m['role_label'] as String?,
+          branchId: m['branch_id'] as String?,
         ),
     ],
   );
@@ -165,6 +171,10 @@ class User {
   final List<AccountRole> accountRoles;
   final List<String> platformRoles;
   final List<Membership> memberships;
+
+  /// Pinned to a branch in some organisation: its lists leave out the other
+  /// branches' items (API 0.57.0).
+  bool get pinnedToBranch => memberships.any((m) => m.branchId != null);
 }
 
 /// What deleting an account did (`AccountDeleted`).

@@ -7,6 +7,7 @@ import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/branch.dart';
 import '../../../core/config.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/badge.dart';
@@ -136,6 +137,13 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                       'No ${listingStatusLabel(s).toLowerCase()} listings.',
                     _ => 'You have no listings yet. Add one on the website.',
                   }, style: text.bodyLarge),
+                if (page.items.isEmpty &&
+                    AppScope.of(context).auth.user?.pinnedToBranch == true)
+                  Text(
+                    otherBranchesHidden,
+                    key: const Key('my-listings-other-branches'),
+                    style: text.bodyMedium,
+                  ),
                 for (final listing in page.items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.x3),

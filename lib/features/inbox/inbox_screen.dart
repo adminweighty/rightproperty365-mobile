@@ -7,6 +7,7 @@ import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
+import '../../core/branch.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
@@ -112,7 +113,9 @@ class _InboxScreenState extends State<InboxScreen> {
             return MessageView(
               icon: Icons.inbox_outlined,
               title: 'No enquiries yet',
-              body: 'Enquiries about your listings and your directory profile will appear here.',
+              body:
+                  'Enquiries about your listings and your directory profile will appear here.'
+                  '${AppScope.of(context).auth.user?.pinnedToBranch == true ? ' $otherBranchesHidden' : ''}',
               actionLabel: 'Refresh',
               onAction: _reload,
             );

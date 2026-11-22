@@ -14,6 +14,10 @@ String? branchName(Object? json) => switch (json) {
   _ => null,
 };
 
+/// Said under an empty list when the person is pinned to a branch.
+const otherBranchesHidden =
+    'Items of your organisation\'s other branches are not shown.';
+
 /// The item belongs to another branch of the organisation.
 bool isBranchForbidden(Object? error) =>
     error is ApiFailure && error.code == branchForbiddenCode;

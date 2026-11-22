@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rightproperty365/core/api/api_client.dart';
 import 'package:rightproperty365/core/branch.dart';
+import 'package:rightproperty365/features/auth/data/auth_models.dart';
 import 'package:rightproperty365/features/inbox/inbox_repository.dart';
 import 'package:rightproperty365/features/inbox/inbox_screen.dart';
 import 'package:rightproperty365/features/inbox/lead_screen.dart';
@@ -233,6 +234,45 @@ void main() {
       await settle(tester);
       expect(find.byKey(const Key('my-listings-empty')), findsOneWidget);
       expect(find.byKey(const Key('my-listings-none')), findsNothing);
+    });
+
+    testWidgets('a member pinned to a branch is told the others are hidden', (
+      tester,
+    ) async {
+      final test = TestServices();
+      await test.auth.signIn('tendai@example.test', 'pw');
+      serve(test, {
+        'GET /v1/me/listings': (_) => {'items': [], 'total': 0},
+      });
+      await pumpInApp(tester, test, const MyListingsScreen());
+      await settle(tester);
+      expect(find.byKey(const Key('my-listings-other-branches')), findsNothing);
+      test.auth.userChanged(
+        User.fromJson({
+          'id': 'user-1',
+          'name': 'Tendai Ncube',
+          'email': 'tendai@example.test',
+          'email_verified': true,
+          'memberships': [
+            {
+              'organisation_name': 'Sample Estates',
+              'organisation_kind': 'AGENCY',
+              'market_code': 'ZW',
+              'role': 'AGENT',
+              'branch_id': 'br-1',
+            },
+          ],
+        }),
+      );
+      expect(test.auth.user!.pinnedToBranch, isTrue);
+      await pumpInApp(tester, test, const MyListingsScreen());
+      await settle(tester);
+      expect(find.text(otherBranchesHidden), findsOneWidget);
+
+      test.inbox.enquiries = [];
+      await pumpInApp(tester, test, const InboxScreen());
+      await settle(tester);
+      expect(find.textContaining(otherBranchesHidden), findsOneWidget);
     });
 
     testWidgets('holds at 200% text', (tester) async {
