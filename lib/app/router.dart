@@ -51,6 +51,7 @@ import '../features/legal/legal_screens.dart';
 import '../features/listings/manage/my_listings.dart' show ExpiryState;
 import '../features/listings/manage/my_listings_screens.dart';
 import '../features/developments/development_screens.dart';
+import '../features/portal/portal_dashboard_screen.dart';
 
 /// Route locations. Build them here so paths are written in one place.
 abstract final class Routes {
@@ -85,6 +86,9 @@ abstract final class Routes {
       _withToken('/confirm-email-change', token);
   static const receivedAppointments = '/appointments';
   static const statistics = '/statistics';
+
+  /// The professional portal's dashboard.
+  static const portal = '/portal';
   static const contacts = '/contacts';
   static const receivedApplications = '/received-applications';
   static const hostedVenueBookings = '/hosted-venue-bookings';
@@ -639,6 +643,10 @@ GoRouter buildRouter() => GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/portal',
+      builder: (context, state) => const PortalDashboardScreen(),
     ),
     GoRoute(
       path: '/statistics',

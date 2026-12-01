@@ -9,6 +9,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/terminology.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
+import '../../portal/portal_nav.dart';
 import '../../workspace/work_section.dart';
 import '../data/auth_models.dart';
 
@@ -182,11 +183,12 @@ class _SignedIn extends StatelessWidget {
           child: Text(user.name, style: text.headlineSmall),
         ),
         Text(user.email, style: text.bodyLarge?.copyWith(color: c.muted)),
-        // Professionals and property owners: the enquiries they have received.
-        // The API decides what, if anything, each account may see.
-        if (user.memberships.isNotEmpty ||
-            user.accountRoles.any((r) => !r.isSeeker)) ...[
+        // Professionals and property owners: their portal and the enquiries
+        // they have received. The API decides what each account may see.
+        if (usesPortal(user)) ...[
           const SizedBox(height: Space.x5),
+          _PortalCard(),
+          const SizedBox(height: Space.x3),
           BrandCard(
             key: const Key('open-inbox'),
             emphasised: true,
@@ -294,6 +296,57 @@ class _SignedIn extends StatelessWidget {
           child: const Text('Sign out'),
         ),
       ],
+    );
+  }
+}
+
+/// The way into the professional portal: its dashboard, with every work
+/// page grouped in its menu.
+class _PortalCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      label: 'Professional portal. Your dashboard, figures and work pages',
+      excludeSemantics: true,
+      child: Material(
+        key: const Key('open-portal'),
+        color: c.brandDeep,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(Routes.portal),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.x4),
+            child: Row(
+              children: [
+                Icon(Icons.dashboard_outlined, color: c.brandAccent),
+                const SizedBox(width: Space.x3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Professional portal',
+                        style: text.titleMedium?.copyWith(color: c.onBrand),
+                      ),
+                      Text(
+                        'Your dashboard, figures and work pages',
+                        style: text.bodyMedium?.copyWith(
+                          color: c.onBrand.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: c.onBrand),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

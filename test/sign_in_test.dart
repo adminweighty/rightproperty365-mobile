@@ -254,7 +254,12 @@ void main() {
       await tester.enterText(find.byKey(const Key('sign-in-code')), '1a2b');
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('sign-in-code')))
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('sign-in-code')),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         '12',
@@ -273,7 +278,12 @@ void main() {
       expect(find.text('That code is not right.'), findsOneWidget);
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('sign-in-code')))
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('sign-in-code')),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         isEmpty,
@@ -302,7 +312,12 @@ void main() {
       );
       expect(
         tester
-            .widget<TextFormField>(find.byKey(const Key('sign-in-password')))
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const Key('sign-in-password')),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         isEmpty,

@@ -1,3 +1,5 @@
+import '../../../core/widgets/password_field.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -267,10 +269,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     : _apiError('email', 'Email address'),
               ),
               gap,
-              TextFormField(
+              PasswordFormField(
                 key: const Key('register-password'),
                 controller: _password,
-                obscureText: true,
                 autofillHints: const [AutofillHints.newPassword],
                 decoration: const InputDecoration(
                   labelText: 'Password',

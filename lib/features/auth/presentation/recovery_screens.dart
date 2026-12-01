@@ -1,3 +1,5 @@
+import '../../../core/widgets/password_field.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -396,10 +398,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       ),
                       gap,
                     ],
-                    TextFormField(
+                    PasswordFormField(
                       key: const Key('reset-password'),
                       controller: _password,
-                      obscureText: true,
                       autofillHints: const [AutofillHints.newPassword],
                       decoration: const InputDecoration(
                         labelText: 'New password',

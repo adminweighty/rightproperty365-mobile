@@ -1,3 +1,5 @@
+import '../../../core/widgets/password_field.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -152,10 +154,9 @@ class _PasswordSectionState extends State<_PasswordSection> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: Space.x3),
-          TextFormField(
+          PasswordFormField(
             key: const Key('security-current-password'),
             controller: _current,
-            obscureText: true,
             autofillHints: const [AutofillHints.password],
             decoration: const InputDecoration(labelText: 'Current password'),
             validator: (value) => (value ?? '').isEmpty
@@ -163,10 +164,9 @@ class _PasswordSectionState extends State<_PasswordSection> {
                 : _apiError('current_password', 'Current password'),
           ),
           const SizedBox(height: Space.x3),
-          TextFormField(
+          PasswordFormField(
             key: const Key('security-new-password'),
             controller: _next,
-            obscureText: true,
             autofillHints: const [AutofillHints.newPassword],
             decoration: const InputDecoration(
               labelText: 'New password',
@@ -459,10 +459,9 @@ class _EmailSectionState extends State<_EmailSection> {
                 : _apiError('new_email', 'New email address'),
           ),
           const SizedBox(height: Space.x3),
-          TextFormField(
+          PasswordFormField(
             key: const Key('security-email-password'),
             controller: _password,
-            obscureText: true,
             autofillHints: const [AutofillHints.password],
             decoration: const InputDecoration(labelText: 'Current password'),
             validator: (value) => (value ?? '').isEmpty

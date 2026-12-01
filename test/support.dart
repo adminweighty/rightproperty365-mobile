@@ -62,6 +62,7 @@ import 'package:rightproperty365/features/listings/data/listing_repository.dart'
 import 'package:rightproperty365/features/signing/pdf_pages.dart';
 import 'package:rightproperty365/features/signing/signing_repository.dart';
 import 'package:rightproperty365/features/team/team_repository.dart';
+import 'package:rightproperty365/features/portal/portal_data.dart';
 import 'package:rightproperty365/features/workspace/workspace.dart';
 import 'package:rightproperty365/features/property_requests/data/property_request.dart';
 import 'package:rightproperty365/features/property_requests/data/property_request_repository.dart';
@@ -415,6 +416,7 @@ class TestServices {
       activity: activity,
       inbox: inbox,
       workspace: ApiWorkspaceRepository(workApi),
+      portal: PortalRepository(workApi),
       team: ApiTeamRepository(workApi, newKey: countingKeys()),
       leases: ApiLeaseRepository(workApi),
       signing: ApiSigningRepository(workApi),

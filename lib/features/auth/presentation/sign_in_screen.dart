@@ -1,3 +1,6 @@
+import '../../../core/widgets/code_boxes.dart';
+import '../../../core/widgets/password_field.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -213,10 +216,9 @@ class _SignInScreenState extends State<SignInScreen> {
                   : 'Enter a valid email address',
             ),
             gap,
-            TextFormField(
+            PasswordFormField(
               key: const Key('sign-in-password'),
               controller: _password,
-              obscureText: true,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (_) => _submitPassword(),
@@ -283,30 +285,22 @@ class _SignInScreenState extends State<SignInScreen> {
             style: text.bodyLarge?.copyWith(color: c.muted),
           ),
           gap,
-          TextFormField(
+          CodeBoxes(
             key: const Key('sign-in-code'),
             controller: _code,
             autofocus: true,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
+            label: 'Code',
             onChanged: (value) {
               if (_codeProblem != null) setState(() => _codeProblem = null);
               // Pasted or autofilled in full: no need to tap the button.
               if (value.length == challenge.codeLength) _submitCode();
             },
-            onFieldSubmitted: (_) => _submitCode(),
-            style: text.headlineSmall?.copyWith(letterSpacing: 6),
-            decoration: const InputDecoration(labelText: 'Code'),
+            onSubmitted: (_) => _submitCode(),
             validator: (value) {
               // The emailed code has code_length digits; the demo code on
               // test servers can be shorter, so 4 to 6 digits are accepted.
               // The API's message for the last attempt wins; it is shown
-              // over the emptied field.
+              // under the emptied boxes.
               if (_codeProblem != null) return _codeProblem;
               final digits = (value ?? '').trim();
               return digits.length < 4 ? 'Enter the code we sent you.' : null;

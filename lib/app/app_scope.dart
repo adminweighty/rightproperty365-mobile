@@ -45,6 +45,7 @@ import '../features/leases/lease_repository.dart';
 import '../features/signing/pdf_pages.dart';
 import '../features/signing/signing_repository.dart';
 import '../features/team/team_repository.dart';
+import '../features/portal/portal_data.dart';
 import '../features/workspace/workspace.dart';
 import '../features/listings/data/listing_repository.dart';
 import '../features/property_requests/data/property_request_repository.dart';
@@ -61,6 +62,7 @@ class AppServices {
     required this.activity,
     required this.inbox,
     required this.workspace,
+    required this.portal,
     required this.team,
     required this.leases,
     required this.signing,
@@ -241,6 +243,9 @@ class AppServices {
   final LeadRepository leads;
 
   final WorkspaceRepository workspace;
+
+  /// The professional portal's dashboard and lead funnel.
+  final PortalRepository portal;
   final TeamRepository team;
   final LeaseRepository leases;
   final SigningRepository signing;

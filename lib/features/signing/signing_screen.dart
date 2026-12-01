@@ -1,3 +1,5 @@
+import '../../core/widgets/code_boxes.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -1327,27 +1329,19 @@ class _FinishPanelState extends State<_FinishPanel> {
                 style: text.bodyMedium,
               ),
               const SizedBox(height: Space.x2),
-              TextField(
+              CodeBoxes(
                 key: const Key('signing-code'),
                 controller: _code,
                 focusNode: widget.codeFocus,
-                keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(8),
-                ],
+                length: length,
+                label: 'Code from the email',
                 onChanged: (_) {
                   if (_codeError != null) setState(() => _codeError = null);
                 },
-                style: text.headlineSmall?.copyWith(letterSpacing: 6),
-                decoration: InputDecoration(
-                  labelText: 'Code from the email',
-                  errorText: _codeError,
-                  helperText: AppConfig.demoSigningCode.isEmpty
-                      ? null
-                      : 'Test site: you can use the demo code ${AppConfig.demoSigningCode}.',
-                ),
+                errorText: _codeError,
+                helperText: AppConfig.demoSigningCode.isEmpty
+                    ? null
+                    : 'Test site: you can use the demo code ${AppConfig.demoSigningCode}.',
               ),
               const SizedBox(height: Space.x2),
               OutlinedButton(
