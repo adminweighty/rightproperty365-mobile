@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/viewer_time.dart';
+import '../admin/admin_auth.dart';
 import 'data/auth_models.dart';
 import 'data/auth_repository.dart';
 import 'data/token_store.dart';
@@ -13,7 +14,31 @@ class AuthController extends ChangeNotifier {
     required this._repository,
     required this._tokens,
     required this._api,
-  });
+    this.admin,
+  }) {
+    _api.onUnauthorized = (_) => _sessionRefused();
+  }
+
+  /// Administrator sign-in; null where the app offers none.
+  final AdminAuthRepository? admin;
+
+  bool _isAdmin = false;
+
+  /// The session is an administrator's (the administrator portal).
+  bool get isAdmin => _isAdmin && _user != null;
+
+  /// ADMIN_MFA_REQUIRED and no authenticator yet: only enrolment is open.
+  bool _enrolmentRequired = false;
+  bool get enrolmentRequired => isAdmin && _enrolmentRequired;
+
+  /// Why the last session ended without the person signing out, to say so
+  /// on the sign-in screen; cleared when read.
+  String? _endedBecause;
+  String? takeEndedReason() {
+    final reason = _endedBecause;
+    _endedBecause = null;
+    return reason;
+  }
 
   final AuthRepository _repository;
   final TokenStore _tokens;
@@ -50,8 +75,19 @@ class AuthController extends ChangeNotifier {
     if (token == null) return;
 
     _api.bearerToken = token;
+    String? scope;
     try {
-      _user = await _repository.me();
+      scope = await _tokens.readScope();
+    } on Exception {
+      scope = null;
+    }
+    try {
+      if (scope == 'admin' && admin != null) {
+        _user = await admin!.me();
+        _isAdmin = true;
+      } else {
+        _user = await _repository.me();
+      }
       notifyListeners();
     } on ApiFailure catch (failure) {
       _api.bearerToken = null;
@@ -90,11 +126,73 @@ class AuthController extends ChangeNotifier {
   Future<void> _start(Future<({User user, String token})> opening) async =>
       _store(await opening);
 
-  Future<void> _store(({User user, String token}) session) async {
+  Future<void> _store(
+    ({User user, String token}) session, {
+    bool asAdmin = false,
+    bool enrolment = false,
+  }) async {
     await _tokens.write(session.token);
+    await _tokens.writeScope(asAdmin ? 'admin' : null);
     _api.bearerToken = session.token;
     _user = session.user;
+    _isAdmin = asAdmin;
+    _enrolmentRequired = enrolment;
     notifyListeners();
+  }
+
+  // ---- Administrators --------------------------------------------------------------
+
+  /// Administrator sign-in, step 1. Throws [ApiFailure].
+  Future<SignInChallenge> adminSignIn(String email, String password) =>
+      admin!.login(email, password);
+
+  /// Step 2, the emailed code: signed in (null) or the second factor to
+  /// ask for. Throws [ApiFailure].
+  Future<AdminMfaChallenge?> adminVerifyCode(
+    String challengeId,
+    String code,
+  ) async {
+    switch (await admin!.verifyCode(challengeId, code)) {
+      case AdminNeedsMfa(:final challenge):
+        return challenge;
+      case AdminSignedIn(:final session):
+        await _storeAdmin(session);
+        return null;
+    }
+  }
+
+  /// Step 3, the authenticator or a recovery code. Throws [ApiFailure].
+  Future<void> adminVerifyMfa(
+    String challengeId, {
+    String? code,
+    String? recoveryCode,
+  }) async => _storeAdmin(
+    await admin!.verifyMfa(challengeId, code: code, recoveryCode: recoveryCode),
+  );
+
+  Future<SignInChallenge> adminResend(String challengeId) =>
+      admin!.resend(challengeId);
+
+  Future<void> _storeAdmin(AdminSession session) => _store(
+    (user: session.user, token: session.token),
+    asAdmin: true,
+    enrolment: session.enrolmentRequired,
+  );
+
+  /// The authenticator is confirmed: the whole portal opens.
+  void enrolmentDone() {
+    if (!_enrolmentRequired) return;
+    _enrolmentRequired = false;
+    notifyListeners();
+  }
+
+  /// A request was answered 401: the server ended the administrator's
+  /// session (it expired or was revoked), so the app signs out and says
+  /// why; a customer's own screens handle a 401 as before.
+  void _sessionRefused() {
+    if (!isAdmin) return;
+    _endedBecause = 'Your administrator session has ended. Sign in again.';
+    _forget();
   }
 
   /// Sets a new password. The API revokes every session of the account, so
@@ -140,6 +238,8 @@ class AuthController extends ChangeNotifier {
     _api.bearerToken = null;
     await _tokens.clear();
     _user = null;
+    _isAdmin = false;
+    _enrolmentRequired = false;
     notifyListeners();
   }
 }

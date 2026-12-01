@@ -257,6 +257,11 @@ class _SignInScreenState extends State<SignInScreen> {
               onPressed: () => context.pushReplacement(Routes.register),
               child: const Text('Create an account'),
             ),
+            TextButton(
+              key: const Key('sign-in-admin'),
+              onPressed: () => context.pushReplacement(Routes.adminSignIn),
+              child: const Text('Platform Administrator? Sign in here'),
+            ),
           ],
         ),
       ),

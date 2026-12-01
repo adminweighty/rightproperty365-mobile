@@ -59,6 +59,8 @@ import '../features/leases/lease_repository.dart';
 import '../features/signing/pdf_pages.dart';
 import '../features/signing/signing_repository.dart';
 import '../features/team/team_repository.dart';
+import '../features/admin/admin_auth.dart';
+import '../features/admin/admin_data.dart';
 import '../features/portal/portal_data.dart';
 import '../features/workspace/workspace.dart';
 import '../features/listings/data/listing_repository.dart';
@@ -92,6 +94,7 @@ Future<AppServices> bootstrap({AssetBundle? bundle}) async {
     repository: ApiAuthRepository(api),
     tokens: const SecureTokenStore(),
     api: api,
+    admin: ApiAdminAuthRepository(api),
   );
 
   final push = await FirebasePushMessaging.start();
@@ -191,6 +194,7 @@ Future<AppServices> bootstrap({AssetBundle? bundle}) async {
     inbox: ApiInboxRepository(api),
     workspace: ApiWorkspaceRepository(api),
     portal: PortalRepository(api),
+    adminPortal: AdminRepository(api),
     team: ApiTeamRepository(api),
     leases: ApiLeaseRepository(api),
     signing: ApiSigningRepository(api),

@@ -185,9 +185,19 @@ class _SignedIn extends StatelessWidget {
         Text(user.email, style: text.bodyLarge?.copyWith(color: c.muted)),
         // Professionals and property owners: their portal and the enquiries
         // they have received. The API decides what each account may see.
+        // An administrator's session: the administrator portal.
+        if (AppScope.of(context).auth.isAdmin) ...[
+          const SizedBox(height: Space.x5),
+          _PortalCard(
+            cardKey: const Key('open-admin-portal'),
+            title: 'Administrator portal',
+            subtitle: 'Reviews, accounts, billing, setup and insights',
+            route: Routes.admin,
+          ),
+        ],
         if (usesPortal(user)) ...[
           const SizedBox(height: Space.x5),
-          _PortalCard(),
+          const _PortalCard(),
           const SizedBox(height: Space.x3),
           BrandCard(
             key: const Key('open-inbox'),
@@ -303,21 +313,33 @@ class _SignedIn extends StatelessWidget {
 /// The way into the professional portal: its dashboard, with every work
 /// page grouped in its menu.
 class _PortalCard extends StatelessWidget {
+  const _PortalCard({
+    this.cardKey = const Key('open-portal'),
+    this.title = 'Professional portal',
+    this.subtitle = 'Your dashboard, figures and work pages',
+    this.route = Routes.portal,
+  });
+
+  final Key cardKey;
+  final String title;
+  final String subtitle;
+  final String route;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     return Semantics(
       button: true,
-      label: 'Professional portal. Your dashboard, figures and work pages',
+      label: '$title. $subtitle',
       excludeSemantics: true,
       child: Material(
-        key: const Key('open-portal'),
+        key: cardKey,
         color: c.brandDeep,
         borderRadius: BorderRadius.circular(Radii.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push(Routes.portal),
+          onTap: () => context.push(route),
           child: Padding(
             padding: const EdgeInsets.all(Space.x4),
             child: Row(
@@ -329,11 +351,11 @@ class _PortalCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Professional portal',
+                        title,
                         style: text.titleMedium?.copyWith(color: c.onBrand),
                       ),
                       Text(
-                        'Your dashboard, figures and work pages',
+                        subtitle,
                         style: text.bodyMedium?.copyWith(
                           color: c.onBrand.withValues(alpha: 0.85),
                         ),

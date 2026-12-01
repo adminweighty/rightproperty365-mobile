@@ -52,6 +52,9 @@ import '../features/listings/manage/my_listings.dart' show ExpiryState;
 import '../features/listings/manage/my_listings_screens.dart';
 import '../features/developments/development_screens.dart';
 import '../features/portal/portal_dashboard_screen.dart';
+import '../features/admin/admin_portal_screen.dart';
+import '../features/admin/admin_security_screen.dart';
+import '../features/admin/admin_sign_in_screen.dart';
 
 /// Route locations. Build them here so paths are written in one place.
 abstract final class Routes {
@@ -89,6 +92,11 @@ abstract final class Routes {
 
   /// The professional portal's dashboard.
   static const portal = '/portal';
+
+  /// The administrator portal, its sign-in and the authenticator set-up.
+  static const admin = '/admin';
+  static const adminSignIn = '/admin-sign-in';
+  static const adminSecurity = '/admin/security';
   static const contacts = '/contacts';
   static const receivedApplications = '/received-applications';
   static const hostedVenueBookings = '/hosted-venue-bookings';
@@ -641,6 +649,20 @@ GoRouter buildRouter() => GoRouter(
                 ),
             id: state.pathParameters['id']!,
           ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/admin-sign-in',
+      builder: (context, state) => const AdminSignInScreen(),
+    ),
+    GoRoute(
+      path: '/admin',
+      builder: (context, state) => const AdminPortalScreen(),
+      routes: [
+        GoRoute(
+          path: 'security',
+          builder: (context, state) => const AdminSecurityScreen(),
         ),
       ],
     ),

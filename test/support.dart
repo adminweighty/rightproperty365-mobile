@@ -62,6 +62,8 @@ import 'package:rightproperty365/features/listings/data/listing_repository.dart'
 import 'package:rightproperty365/features/signing/pdf_pages.dart';
 import 'package:rightproperty365/features/signing/signing_repository.dart';
 import 'package:rightproperty365/features/team/team_repository.dart';
+import 'package:rightproperty365/features/admin/admin_auth.dart';
+import 'package:rightproperty365/features/admin/admin_data.dart';
 import 'package:rightproperty365/features/portal/portal_data.dart';
 import 'package:rightproperty365/features/workspace/workspace.dart';
 import 'package:rightproperty365/features/property_requests/data/property_request.dart';
@@ -346,6 +348,7 @@ class TestServices {
       repository: authRepository,
       tokens: this.tokens,
       api: api,
+      admin: ApiAdminAuthRepository(workApi),
     );
     listingSearch = ApiListingSearch(workApi, apiBase: 'http://api.test');
     analytics = AnalyticsTracker(
@@ -417,6 +420,7 @@ class TestServices {
       inbox: inbox,
       workspace: ApiWorkspaceRepository(workApi),
       portal: PortalRepository(workApi),
+      adminPortal: AdminRepository(workApi),
       team: ApiTeamRepository(workApi, newKey: countingKeys()),
       leases: ApiLeaseRepository(workApi),
       signing: ApiSigningRepository(workApi),

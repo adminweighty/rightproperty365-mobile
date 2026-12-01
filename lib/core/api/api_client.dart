@@ -121,6 +121,10 @@ class ApiClient {
   /// auth controller; null when signed out.
   String? bearerToken;
 
+  /// Called when a request that carried [bearerToken] is answered 401: the
+  /// session ended (an administrator's after its idle timeout).
+  void Function(ApiFailure failure)? onUnauthorized;
+
   /// Sent as `User-Agent`, so the account's list of signed-in devices
   /// names this app (API 0.50.0), for example
   /// "RightProperty365/1.0.0 (Android)".
@@ -315,7 +319,7 @@ class ApiClient {
         ? error
         : const <String, dynamic>{};
     final fields = details['fields'];
-    throw ApiFailure(
+    final failure = ApiFailure(
       status: response.statusCode,
       code: details['code'] as String? ?? 'HTTP_${response.statusCode}',
       // An upload's scan failure in the app's own plain words (a 409 on a
@@ -340,6 +344,11 @@ class ApiClient {
         _ => null,
       },
     );
+    if (response.statusCode == 401 &&
+        request.headers.containsKey('Authorization')) {
+      onUnauthorized?.call(failure);
+    }
+    throw failure;
   }
 
   ApiFailure _unreachable(http.BaseRequest request, {required bool timedOut}) {
