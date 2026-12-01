@@ -215,8 +215,16 @@ class _WelcomeBand extends StatelessWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: c.onBrand.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(Radii.md),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              c.onBrand.withValues(alpha: 0.22),
+              c.onBrand.withValues(alpha: 0.08),
+            ],
+          ),
+          border: Border.all(color: c.onBrand.withValues(alpha: 0.18)),
+          borderRadius: BorderRadius.circular(Radii.lg),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -246,99 +254,130 @@ class _WelcomeBand extends StatelessWidget {
       ),
     );
 
-    return DecoratedBox(
-      key: const Key('portal-welcome'),
-      decoration: BoxDecoration(
-        color: c.brandDeep,
-        borderRadius: BorderRadius.circular(Radii.xl),
+    Widget disc(double size, Color color) => IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: const Alignment(-0.3, -0.4),
+            colors: [color.withValues(alpha: 0.75), color.withValues(alpha: 0)],
+          ),
+        ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.x5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Professional portal',
-              style: text.labelLarge?.copyWith(
-                color: c.brandAccent,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: Space.x1),
-            Semantics(
-              header: true,
-              child: Text(
-                'Hello, $first',
-                style: text.headlineMedium?.copyWith(color: c.onBrand),
-              ),
-            ),
-            if (_intro[data.kind] case final intro?) ...[
-              const SizedBox(height: Space.x2),
-              Text(
-                intro,
-                style: text.bodyMedium?.copyWith(
-                  color: c.onBrand.withValues(alpha: 0.85),
+    );
+
+    return Container(
+      key: const Key('portal-welcome'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [c.brandDeep, ChartHues.indigo, ChartHues.violet],
+          stops: const [0, 0.65, 1],
+        ),
+        borderRadius: BorderRadius.circular(Radii.xl),
+        boxShadow: raised(context, tint: ChartHues.indigo, lift: 1.4),
+      ),
+      child: Stack(
+        children: [
+          // Soft glowing spheres behind the words: decoration only.
+          Positioned(right: -50, top: -60, child: disc(200, c.brandAccent)),
+          Positioned(right: 60, bottom: -80, child: disc(160, ChartHues.coral)),
+          Padding(
+            padding: const EdgeInsets.all(Space.x5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Professional portal',
+                  style: text.labelLarge?.copyWith(
+                    color: c.brandAccent,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
-            if (data.roles.isNotEmpty) ...[
-              const SizedBox(height: Space.x3),
-              Semantics(
-                label: 'Your roles',
-                child: Wrap(
-                  spacing: Space.x2,
-                  runSpacing: Space.x2,
+                const SizedBox(height: Space.x1),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Hello, $first',
+                    style: text.headlineMedium?.copyWith(color: c.onBrand),
+                  ),
+                ),
+                if (_intro[data.kind] case final intro?) ...[
+                  const SizedBox(height: Space.x2),
+                  Text(
+                    intro,
+                    style: text.bodyMedium?.copyWith(
+                      color: c.onBrand.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ],
+                if (data.roles.isNotEmpty) ...[
+                  const SizedBox(height: Space.x3),
+                  Semantics(
+                    label: 'Your roles',
+                    child: Wrap(
+                      spacing: Space.x2,
+                      runSpacing: Space.x2,
+                      children: [
+                        for (final r in data.roles)
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: r.status == 'ACTIVE'
+                                  ? c.success.withValues(alpha: 0.25)
+                                  : c.onBrand.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(Radii.full),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.x3,
+                                vertical: Space.x1,
+                              ),
+                              child: Text(
+                                r.label +
+                                    switch (r.status) {
+                                      'PENDING_VERIFICATION' =>
+                                        ' (being checked)',
+                                      'REJECTED' => ' (not approved)',
+                                      _ => '',
+                                    },
+                                style: text.labelMedium?.copyWith(
+                                  color: c.onBrand,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Space.x4),
+                Wrap(
+                  spacing: Space.x3,
+                  runSpacing: Space.x3,
                   children: [
-                    for (final r in data.roles)
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: r.status == 'ACTIVE'
-                              ? c.success.withValues(alpha: 0.25)
-                              : c.onBrand.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(Radii.full),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Space.x3,
-                            vertical: Space.x1,
-                          ),
-                          child: Text(
-                            r.label +
-                                switch (r.status) {
-                                  'PENDING_VERIFICATION' => ' (being checked)',
-                                  'REJECTED' => ' (not approved)',
-                                  _ => '',
-                                },
-                            style: text.labelMedium?.copyWith(color: c.onBrand),
-                          ),
-                        ),
+                    fact(
+                      data.needsAttention,
+                      data.needsAttention == 1
+                          ? 'needs your attention'
+                          : 'need your attention',
+                      const Key('fact-attention'),
+                    ),
+                    if (live != null)
+                      fact(
+                        live,
+                        live == 1 ? 'listing live' : 'listings live',
+                        const Key('fact-live'),
                       ),
                   ],
                 ),
-              ),
-            ],
-            const SizedBox(height: Space.x4),
-            Wrap(
-              spacing: Space.x3,
-              runSpacing: Space.x3,
-              children: [
-                fact(
-                  data.needsAttention,
-                  data.needsAttention == 1
-                      ? 'needs your attention'
-                      : 'need your attention',
-                  const Key('fact-attention'),
-                ),
-                if (live != null)
-                  fact(
-                    live,
-                    live == 1 ? 'listing live' : 'listings live',
-                    const Key('fact-live'),
-                  ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -363,11 +402,13 @@ class _Tabs extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      // Room for the shadows to show.
+      padding: const EdgeInsets.symmetric(vertical: Space.x2),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: c.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(Radii.xl),
+          boxShadow: raised(context, lift: 0.6),
         ),
         child: Padding(
           padding: const EdgeInsets.all(Space.x1),
@@ -384,64 +425,86 @@ class _Tabs extends StatelessWidget {
                       : tab.label,
                   excludeSemantics: true,
                   onTap: () => onSelect(tab),
-                  child: Material(
-                    color: tab == selected ? c.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(Radii.md),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(Radii.md),
-                      onTap: () => onSelect(tab),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Space.x4,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                tab.icon,
-                                size: 18,
-                                color: tab == selected ? c.onPrimary : c.muted,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: BoxDecoration(
+                      gradient: tab == selected
+                          ? const LinearGradient(
+                              colors: [ChartHues.indigo, ChartHues.violet],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                      boxShadow: tab == selected
+                          ? [
+                              BoxShadow(
+                                color: ChartHues.indigo.withValues(alpha: 0.4),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
                               ),
-                              const SizedBox(width: Space.x2),
-                              Text(
-                                tab.label,
-                                style: text.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                            ]
+                          : null,
+                    ),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      borderRadius: BorderRadius.circular(Radii.lg),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(Radii.lg),
+                        onTap: () => onSelect(tab),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.x4,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  tab.icon,
+                                  size: 18,
                                   color: tab == selected
                                       ? c.onPrimary
                                       : c.muted,
                                 ),
-                              ),
-                              if (tab == PortalTab.activity &&
-                                  attention > 0) ...[
                                 const SizedBox(width: Space.x2),
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
+                                Text(
+                                  tab.label,
+                                  style: text.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w600,
                                     color: tab == selected
-                                        ? c.onPrimary.withValues(alpha: 0.2)
-                                        : c.primarySoft,
-                                    borderRadius: BorderRadius.circular(
-                                      Radii.full,
-                                    ),
+                                        ? c.onPrimary
+                                        : c.muted,
                                   ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: Space.x2,
-                                      vertical: 2,
+                                ),
+                                if (tab == PortalTab.activity &&
+                                    attention > 0) ...[
+                                  const SizedBox(width: Space.x2),
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: tab == selected
+                                          ? c.onPrimary.withValues(alpha: 0.2)
+                                          : c.primarySoft,
+                                      borderRadius: BorderRadius.circular(
+                                        Radii.full,
+                                      ),
                                     ),
-                                    child: Text(
-                                      formatCount(attention),
-                                      style: text.labelSmall?.copyWith(
-                                        color: tab == selected
-                                            ? c.onPrimary
-                                            : c.primaryInk,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: Space.x2,
+                                        vertical: 2,
+                                      ),
+                                      child: Text(
+                                        formatCount(attention),
+                                        style: text.labelSmall?.copyWith(
+                                          color: tab == selected
+                                              ? c.onPrimary
+                                              : c.primaryInk,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -580,35 +643,49 @@ class _ActionCard extends StatelessWidget {
         action.text,
       ].join(' '),
       excludeSemantics: true,
-      child: Material(
-        color: open == null ? c.surface : c.primarySoft.withValues(alpha: 0.5),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(color: open == null ? c.line : c.primary, width: 2),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: open == null ? null : () => open!(context),
-          child: Padding(
-            padding: const EdgeInsets.all(Space.x4),
-            child: Row(
-              children: [
-                if (action.count != null) ...[
-                  Text(
-                    formatCount(action.count!),
-                    style: text.headlineMedium?.copyWith(
-                      color: c.primaryInk,
-                      fontWeight: FontWeight.w700,
-                    ),
+      child: DepthCard(
+        tint: open == null ? null : ChartHues.coral,
+        radius: Radii.lg,
+        onTap: open == null ? null : () => open!(context),
+        child: Row(
+          children: [
+            if (action.count != null) ...[
+              // The number on a raised, glowing badge.
+              Container(
+                constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
+                padding: const EdgeInsets.symmetric(horizontal: Space.x2),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [ChartHues.coral, ChartHues.amber],
                   ),
-                  const SizedBox(width: Space.x3),
-                ],
-                Expanded(child: Text(action.text, style: text.titleSmall)),
-                if (open != null)
-                  Icon(Icons.arrow_forward, color: c.primaryInk),
-              ],
-            ),
-          ),
+                  borderRadius: BorderRadius.circular(Radii.lg),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ChartHues.coral.withValues(alpha: 0.4),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  formatCount(action.count!),
+                  style: text.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.x4),
+            ] else ...[
+              const HueChip(Icons.lightbulb_outline, ChartHues.slate),
+              const SizedBox(width: Space.x4),
+            ],
+            Expanded(child: Text(action.text, style: text.titleSmall)),
+            if (open != null) Icon(Icons.arrow_forward, color: c.primaryInk),
+          ],
         ),
       ),
     );
@@ -652,6 +729,7 @@ class _Figures extends StatelessWidget {
             if (views != null) ...[
               FigureCard(
                 key: const Key('kpi-views'),
+                hue: ChartHues.indigo,
                 icon: Icons.visibility_outlined,
                 label: 'Listing views',
                 value: formatCount(views.total('views')),
@@ -660,6 +738,7 @@ class _Figures extends StatelessWidget {
               ),
               FigureCard(
                 key: const Key('kpi-enquiries'),
+                hue: ChartHues.teal,
                 icon: Icons.chat_bubble_outline,
                 label: 'Enquiries from listings',
                 value: formatCount(views.total('enquiries')),
@@ -673,6 +752,7 @@ class _Figures extends StatelessWidget {
             if (funnel != null) ...[
               FigureCard(
                 key: const Key('kpi-received'),
+                hue: ChartHues.sky,
                 icon: Icons.inbox_outlined,
                 label: 'Requests received',
                 value: formatCount(funnel.received),
@@ -683,6 +763,7 @@ class _Figures extends StatelessWidget {
               ),
               FigureCard(
                 key: const Key('kpi-converted'),
+                hue: ChartHues.violet,
                 icon: Icons.trending_up,
                 label: 'Converted to a deal',
                 value: formatCount(funnel.converted),
@@ -693,6 +774,7 @@ class _Figures extends StatelessWidget {
               ),
               FigureCard(
                 key: const Key('kpi-first-response'),
+                hue: ChartHues.amber,
                 icon: Icons.schedule,
                 label: 'Typical first response',
                 value: formatDuration(funnel.medianMinutes),
@@ -700,6 +782,7 @@ class _Figures extends StatelessWidget {
               ),
               FigureCard(
                 key: const Key('kpi-within-day'),
+                hue: ChartHues.teal,
                 icon: Icons.percent,
                 label: 'Answered within a day',
                 value: formatShare(funnel.within24hRate),
@@ -709,6 +792,7 @@ class _Figures extends StatelessWidget {
             if (views != null) ...[
               FigureCard(
                 key: const Key('kpi-saves'),
+                hue: ChartHues.coral,
                 icon: Icons.favorite_border,
                 label: 'Saved by seekers',
                 value: formatCount(views.total('saves')),
@@ -717,6 +801,7 @@ class _Figures extends StatelessWidget {
               ),
               FigureCard(
                 key: const Key('kpi-viewings'),
+                hue: ChartHues.sky,
                 icon: Icons.event_available_outlined,
                 label: 'Viewings confirmed',
                 value: formatCount(views.total('appointments_confirmed')),
@@ -737,6 +822,39 @@ class _Figures extends StatelessWidget {
             many: 'listing views',
             linkLabel: 'Listing analytics',
             onLink: statistics,
+            icon: Icons.visibility_outlined,
+          ),
+        ],
+        if (funnel != null || views != null) ...[
+          const SizedBox(height: Space.x4),
+          ChartPanel(
+            key: const Key('chart-gauges'),
+            title: 'At a glance',
+            intro: 'The shares that matter most, for the last 30 days.',
+            icon: Icons.speed,
+            hue: ChartHues.teal,
+            child: GaugeRow(
+              children: [
+                if (funnel != null) ...[
+                  RingGauge(
+                    fraction: funnel.within24hRate,
+                    label: 'Answered within a day',
+                    hue: ChartHues.teal,
+                  ),
+                  RingGauge(
+                    fraction: funnel.conversion,
+                    label: 'Requests converted',
+                    hue: ChartHues.violet,
+                  ),
+                ],
+                if (views != null)
+                  RingGauge(
+                    fraction: views.conversion,
+                    label: 'Views that enquired',
+                    hue: ChartHues.amber,
+                  ),
+              ],
+            ),
           ),
         ],
         if (funnel != null && funnel.received > 0) ...[
@@ -747,8 +865,10 @@ class _Figures extends StatelessWidget {
             intro: 'How many requests reached each step.',
             linkLabel: 'Request inbox',
             onLink: inbox,
-            child: RankedBars(
-              items: [
+            icon: Icons.filter_alt_outlined,
+            hue: ChartHues.violet,
+            child: FunnelChart(
+              steps: [
                 for (final s in funnel.steps)
                   (
                     key: s.step,
@@ -934,6 +1054,11 @@ class _Performance extends StatelessWidget {
       List<BarItem> items, {
       String? link,
       VoidCallback? onLink,
+      required IconData icon,
+      required Color hue,
+      String? donut,
+      List<Color>? hues,
+      bool oneHue = false,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: Space.x4),
       child: ChartPanel(
@@ -942,7 +1067,11 @@ class _Performance extends StatelessWidget {
         intro: intro,
         linkLabel: link,
         onLink: onLink,
-        child: RankedBars(items: items),
+        icon: icon,
+        hue: hue,
+        child: donut != null
+            ? DonutChart(items: items, centreLabel: donut, hues: hues)
+            : RankedBars(items: items, hue: oneHue ? hue : null),
       ),
     );
 
@@ -958,6 +1087,9 @@ class _Performance extends StatelessWidget {
             many: 'enquiries',
             linkLabel: 'Listing analytics',
             onLink: statistics,
+            style: DayStyle.area,
+            hue: ChartHues.teal,
+            icon: Icons.chat_bubble_outline,
           ),
         ),
       if (buckets.any((b) => b.value > 0))
@@ -968,6 +1100,16 @@ class _Performance extends StatelessWidget {
           buckets,
           link: 'Request inbox',
           onLink: inbox,
+          icon: Icons.timer_outlined,
+          hue: ChartHues.sky,
+          donut: 'requests',
+          // Quick to slow: green, blue, amber, then red for none yet.
+          hues: const [
+            ChartHues.teal,
+            ChartHues.sky,
+            ChartHues.amber,
+            ChartHues.coral,
+          ],
         ),
       if (top.isNotEmpty)
         panel(
@@ -977,6 +1119,8 @@ class _Performance extends StatelessWidget {
           top,
           link: 'Listing analytics',
           onLink: statistics,
+          icon: Icons.local_fire_department_outlined,
+          hue: ChartHues.coral,
         ),
       if (listings.isNotEmpty)
         panel(
@@ -984,6 +1128,8 @@ class _Performance extends StatelessWidget {
           'Listings that bring requests',
           'Requests received per listing, and how many became a deal.',
           listings,
+          icon: Icons.home_work_outlined,
+          hue: ChartHues.indigo,
         ),
       // One person is not a comparison: the team panel is for two or more.
       if (agents.length > 1)
@@ -992,6 +1138,8 @@ class _Performance extends StatelessWidget {
           'Your team',
           'Requests each person handled, their conversions and typical first response.',
           agents,
+          icon: Icons.groups_outlined,
+          hue: ChartHues.violet,
         ),
       if (types.isNotEmpty)
         panel(
@@ -999,6 +1147,10 @@ class _Performance extends StatelessWidget {
           'What people ask for',
           'Requests received by kind.',
           types,
+          icon: Icons.category_outlined,
+          hue: ChartHues.amber,
+          // A donut needs two parts or more; up to six stay readable.
+          donut: types.length > 1 && types.length <= 6 ? 'requests' : null,
         ),
       if (campaigns.isNotEmpty)
         panel(
@@ -1006,6 +1158,9 @@ class _Performance extends StatelessWidget {
           'Campaigns',
           'Requests that arrived from a tagged link.',
           campaigns,
+          icon: Icons.campaign_outlined,
+          hue: ChartHues.coral,
+          oneHue: true,
         ),
       if (sources.isNotEmpty)
         panel(
@@ -1015,6 +1170,9 @@ class _Performance extends StatelessWidget {
           sources,
           link: 'Listing analytics',
           onLink: statistics,
+          icon: Icons.travel_explore,
+          hue: ChartHues.sky,
+          donut: 'views',
         ),
       if (devices.isNotEmpty)
         panel(
@@ -1024,6 +1182,10 @@ class _Performance extends StatelessWidget {
           devices,
           link: 'Listing analytics',
           onLink: statistics,
+          icon: Icons.devices_outlined,
+          hue: ChartHues.violet,
+          donut: 'views',
+          hues: const [ChartHues.violet, ChartHues.teal, ChartHues.amber],
         ),
     ];
     if (children.isEmpty) {
@@ -1111,9 +1273,10 @@ class _Activity extends StatelessWidget {
           _Heading(_groupTitles[group]!),
           FigureGrid(
             children: [
-              for (final counter in counters)
+              for (final (i, counter) in counters.indexed)
                 _CounterTile(
                   counter,
+                  hue: ChartHues.at(i + group.length),
                   open: _opener(counter.target, data),
                   emphasis:
                       _actionKeys.contains(counter.key) && counter.value > 0,
@@ -1192,49 +1355,64 @@ class _Activity extends StatelessWidget {
 }
 
 class _CounterTile extends StatelessWidget {
-  const _CounterTile(this.counter, {this.open, this.emphasis = false});
+  const _CounterTile(
+    this.counter, {
+    this.open,
+    this.emphasis = false,
+    this.hue = ChartHues.indigo,
+  });
 
   final PortalCounter counter;
   final bool Function(BuildContext)? open;
   final bool emphasis;
+  final Color hue;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
+    final tone = emphasis ? ChartHues.coral : hue;
     return Semantics(
       key: Key('counter-${counter.key}'),
       container: true,
       button: open != null,
       label: '${counter.label}: ${formatCount(counter.value)}',
       excludeSemantics: true,
-      child: Material(
-        color: emphasis ? c.primarySoft : c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.md),
-          side: BorderSide(color: emphasis ? c.primary : c.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: open == null ? null : () => open!(context),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.all(Space.x3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    formatCount(counter.value),
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: emphasis ? c.primaryInk : null,
-                    ),
-                  ),
-                  Text(counter.label, style: text.bodyMedium),
-                ],
+      child: DepthCard(
+        tint: tone,
+        radius: Radii.lg,
+        padding: const EdgeInsets.all(Space.x3),
+        onTap: open == null ? null : () => open!(context),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              // A stripe in the counter's hue down the left side.
+              Container(
+                width: 5,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: ChartHues.gradient(tone, vertical: true),
+                  borderRadius: BorderRadius.circular(Radii.full),
+                ),
               ),
-            ),
+              const SizedBox(width: Space.x3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatCount(counter.value),
+                      style: text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: emphasis ? ChartHues.dark(tone) : c.ink,
+                      ),
+                    ),
+                    Text(counter.label, style: text.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1310,7 +1488,11 @@ class _Workspace extends StatelessWidget {
             ListTile(
               key: Key('workspace-${page.id}'),
               contentPadding: EdgeInsets.zero,
-              leading: Icon(page.icon, color: c.primaryInk),
+              leading: HueChip(
+                page.icon,
+                ChartHues.at(groups.indexOf(group)),
+                size: 16,
+              ),
               title: Text(page.label),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => page.open(context),

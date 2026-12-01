@@ -376,7 +376,9 @@ void main() {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
       expect(find.text('1 h 35 min'), findsOneWidget);
-      expect(find.text('80%'), findsOneWidget);
+      // On a figure card and on its gauge.
+      expect(find.text('80%'), findsNWidgets(2));
+      expect(find.byKey(const Key('chart-gauges')), findsOneWidget);
       expect(find.text('Sample Estates, last 30 days'), findsOneWidget);
       expect(find.byKey(const Key('chart-views')), findsOneWidget);
       expect(find.byKey(const Key('chart-funnel')), findsOneWidget);
