@@ -1,0 +1,1167 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/tokens.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/widgets/searchable_select.dart';
+import '../admin_links.dart' show openAdminSubscriptions;
+import '../admin_nav.dart';
+import '../kit/admin_countries.dart';
+import '../kit/admin_format.dart';
+import '../kit/admin_widgets.dart';
+import 'plans_data.dart';
+
+/// Opens [screen] and, once the administrator comes back (also from a
+/// screen that replaced it), runs [then].
+Future<void> _openThen(
+  BuildContext context,
+  Widget screen,
+  VoidCallback then,
+) async {
+  Object? result = await pushAdmin<Object?>(context, screen);
+  while (result is Future) {
+    result = await result;
+  }
+  then();
+}
+
+/// Replaces the current screen with [screen]; whoever opened the current
+/// one hears when [screen] is closed (see [_openThen]).
+void _replaceWith(NavigatorState navigator, Widget screen) {
+  final route = MaterialPageRoute<Object?>(builder: (_) => screen);
+  navigator.pushReplacement(route, result: route.popped);
+}
+
+/// The subscription plans: offered and retired, with their prices.
+class AdminPlansScreen extends StatefulWidget {
+  const AdminPlansScreen({super.key});
+
+  @override
+  State<AdminPlansScreen> createState() => _AdminPlansScreenState();
+}
+
+class _AdminPlansScreenState extends State<AdminPlansScreen> {
+  AdminPlans? _data;
+  Map<String, String> _labels = const {};
+  Object? _error;
+  String? _status;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (adminMay(context, AdminRoles.subscriptionRead)) _load();
+  }
+
+  Future<void> _load() async {
+    final repo = PlansAdmin(adminApi(context));
+    setState(() => _error = null);
+    try {
+      final labels = repo.roleLabels();
+      final data = await repo.list();
+      final names = await labels;
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _labels = names;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  void _open(Widget screen) {
+    _openThen(context, screen, () {
+      if (mounted) _load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const title = 'Subscription plans';
+    if (!adminMay(context, AdminRoles.subscriptionRead)) {
+      return const AdminPageFrame(
+        title: title,
+        children: [
+          RoleNoAccess(
+            what: 'the subscription plans',
+            roles: AdminRoles.subscriptionRead,
+          ),
+        ],
+      );
+    }
+    final manage = adminMay(context, AdminRoles.subscriptionManage);
+    return AdminPageFrame(
+      title: title,
+      onRefresh: _load,
+      children: [
+        const AdminIntro(
+          title,
+          'What professionals can subscribe to, with a price per currency '
+          'for 3 months or a year. A retired plan is no longer offered; '
+          'subscriptions already taken run to their end.',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.x3),
+          child: Wrap(
+            spacing: Space.x2,
+            runSpacing: Space.x2,
+            children: [
+              OutlinedButton(
+                key: const Key('plans-subscriptions'),
+                onPressed: () => openAdminSubscriptions(context),
+                child: const Text('Subscriptions'),
+              ),
+              if (manage)
+                FilledButton.icon(
+                  key: const Key('new-plan'),
+                  onPressed: () => _open(const AdminPlanScreen()),
+                  icon: const Icon(Icons.add),
+                  label: const Text('New plan'),
+                ),
+            ],
+          ),
+        ),
+        ChipBar<String?>(
+          label: 'Plan status',
+          keyPrefix: 'plan-status',
+          choices: const [
+            (value: null, label: 'All'),
+            (value: 'ACTIVE', label: 'Offered'),
+            (value: 'RETIRED', label: 'Retired'),
+          ],
+          selected: _status,
+          onSelected: (s) => setState(() => _status = s),
+        ),
+        ..._body(manage),
+      ],
+    );
+  }
+
+  List<Widget> _body(bool manage) {
+    if (_error != null) return [LoadError(_error!, onRetry: _load)];
+    final data = _data;
+    if (data == null) return const [LoadingBlock('Loading the plans')];
+    final plans = [
+      for (final p in data.plans)
+        if (_status == null || p.status == _status) p,
+    ];
+    if (plans.isEmpty) {
+      return [
+        EmptyBlock(
+          'No plans here',
+          actionLabel: manage ? 'Create a plan' : null,
+          onAction: manage ? () => _open(const AdminPlanScreen()) : null,
+        ),
+      ];
+    }
+    return [for (final p in plans) _row(p, manage)];
+  }
+
+  Widget _row(SubscriptionPlan p, bool manage) {
+    final roles = [
+      for (final r in p.eligibleRoles) accountRoleLabel(r, _labels),
+    ];
+    void open() => _open(AdminPlanScreen(id: p.id));
+    return AdminRow(
+      key: Key('plan-${p.id}'),
+      title: p.name,
+      badges: [
+        ToneBadge(
+          planStatusLabel(p.status),
+          tone: p.retired ? Tone.warning : Tone.success,
+        ),
+        ToneBadge(subscriberKindLabels[p.subscriberKind] ?? p.subscriberKind),
+      ],
+      lines: [
+        Text(roles.isEmpty ? 'For no roles' : 'For ${roles.join(', ')}'),
+        Text(planPricesText(p.prices)),
+        MetaText(planLimitText(p)),
+      ],
+      onTap: open,
+      trailing: OutlinedButton(
+        key: Key('plan-open-${p.id}'),
+        onPressed: open,
+        child: Text(manage && !p.retired ? 'Edit' : 'View'),
+      ),
+    );
+  }
+}
+
+/// One currency row of the price editor.
+class _PriceRow {
+  _PriceRow(this.id, this.currency);
+
+  final int id;
+  String? currency;
+  final quarterly = TextEditingController();
+  final yearly = TextEditingController();
+
+  void dispose() {
+    quarterly.dispose();
+    yearly.dispose();
+  }
+}
+
+/// One benefit line of the editor.
+class _BenefitRow {
+  _BenefitRow(this.id, String text) : text = TextEditingController(text: text);
+  final int id;
+  final TextEditingController text;
+}
+
+/// One limit of the editor.
+class _LimitRow {
+  _LimitRow(this.code, this.label, String text, {this.unlimited = false})
+    : text = TextEditingController(text: text);
+  final String code;
+  final String label;
+  final TextEditingController text;
+  bool unlimited;
+}
+
+const _maxBenefits = 20;
+
+/// One subscription plan to create, view or change. A null [id] is a new
+/// plan.
+class AdminPlanScreen extends StatefulWidget {
+  const AdminPlanScreen({super.key, this.id, this.created = false});
+
+  /// Null: a new plan.
+  final String? id;
+
+  /// Shows that the plan was just created.
+  final bool created;
+
+  @override
+  State<AdminPlanScreen> createState() => _AdminPlanScreenState();
+}
+
+class _AdminPlanScreenState extends State<AdminPlanScreen> {
+  bool _started = false;
+  bool _loading = true;
+  bool _notFound = false;
+  Object? _error;
+  AdminPlans _meta = const AdminPlans();
+  SubscriptionPlan? _plan;
+  Map<String, String> _labels = const {};
+  List<SelectOption<String>> _currencies = const [SelectOption('USD', 'USD')];
+  Outcome? _notice;
+  bool _saving = false;
+  Map<String, String> _errors = {};
+  int _formVersion = 0;
+
+  final _name = TextEditingController();
+  final _description = TextEditingController();
+  final _sort = TextEditingController();
+  final _package = TextEditingController();
+  String _kind = 'INDIVIDUAL';
+  final Set<String> _roles = {};
+  List<_LimitRow> _limits = [];
+  List<_BenefitRow> _benefits = [];
+  List<_PriceRow> _prices = [];
+  int _nextId = 0;
+
+  final _anchors = {
+    for (final k in const [
+      'top',
+      'name',
+      'description',
+      'subscriber_kind',
+      'sort_order',
+      'package_code',
+      'eligible_roles',
+      'features',
+      'benefits',
+      'prices',
+    ])
+      k: GlobalKey(),
+  };
+
+  bool get _isNew => widget.id == null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.created) {
+      _notice = done('The plan was created. It is offered at once.');
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final allowed = _isNew
+        ? adminMay(context, AdminRoles.subscriptionManage)
+        : adminMay(context, AdminRoles.subscriptionRead);
+    if (allowed) _load();
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    _sort.dispose();
+    _package.dispose();
+    for (final l in _limits) {
+      l.text.dispose();
+    }
+    for (final b in _benefits) {
+      b.text.dispose();
+    }
+    for (final p in _prices) {
+      p.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final api = adminApi(context);
+    final repo = PlansAdmin(api);
+    setState(() {
+      _loading = true;
+      _error = null;
+      _notFound = false;
+    });
+    try {
+      final labels = repo.roleLabels();
+      final countries = adminCountries(api)
+          .catchError((Object _) => <Country>[]);
+      final meta = await repo.list();
+      final plan = _isNew ? null : await repo.get(widget.id!);
+      final names = await labels;
+      final currencies = planCurrencyOptions(await countries);
+      if (!mounted) return;
+      setState(() {
+        _meta = meta;
+        _labels = names;
+        _currencies = currencies;
+        _plan = plan;
+        _loading = false;
+        _fill(plan);
+      });
+    } on ApiFailure catch (f) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        if (f.status == 404) {
+          _notFound = true;
+        } else {
+          _error = f;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e;
+      });
+    }
+  }
+
+  /// Puts [plan] (or a new plan's defaults) into the form.
+  void _fill(SubscriptionPlan? plan) {
+    _formVersion++;
+    _errors = {};
+    _name.text = plan?.name ?? '';
+    _description.text = plan?.description ?? '';
+    _sort.text = plan == null ? '' : '${plan.sortOrder}';
+    _package.text = plan?.packageCode ?? '';
+    _kind = plan?.subscriberKind ?? 'INDIVIDUAL';
+    _roles
+      ..clear()
+      ..addAll(plan?.eligibleRoles ?? const []);
+
+    final oldLimits = _limits;
+    final oldBenefits = _benefits;
+    final oldPrices = _prices;
+    _later(() {
+      for (final l in oldLimits) {
+        l.text.dispose();
+      }
+      for (final b in oldBenefits) {
+        b.text.dispose();
+      }
+      for (final p in oldPrices) {
+        p.dispose();
+      }
+    });
+    final codes = [
+      ...(_meta.featureCodes.isEmpty
+          ? planFeatureLabels.keys
+          : _meta.featureCodes),
+      for (final f in plan?.features ?? const <PlanFeature>[]) f.code,
+    ];
+    final ordered = <String>{
+      if (codes.contains(activeListingsFeature)) activeListingsFeature,
+      ...codes,
+    };
+    _limits = [
+      for (final code in ordered) _limitRow(code, plan?.feature(code)),
+    ];
+
+    _benefits = [
+      for (final b in plan?.benefits ?? const <String>[])
+        _BenefitRow(_nextId++, b),
+    ];
+
+    final byCurrency = <String, _PriceRow>{};
+    for (final p in plan?.prices ?? const <PlanPrice>[]) {
+      final row = byCurrency.putIfAbsent(
+        p.currency,
+        () => _PriceRow(_nextId++, p.currency),
+      );
+      if (p.period == 'QUARTERLY') row.quarterly.text = p.amount;
+      if (p.period == 'YEARLY') row.yearly.text = p.amount;
+    }
+    _prices = byCurrency.isEmpty
+        ? [_PriceRow(_nextId++, 'USD')]
+        : byCurrency.values.toList();
+  }
+
+  /// Runs [f] after the next frame, once the fields using it are gone.
+  void _later(VoidCallback f) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => f());
+
+  _LimitRow _limitRow(String code, PlanFeature? f) => _LimitRow(
+    code,
+    featureLabel(code, f?.label),
+    f?.limit == null ? '' : '${f!.limit}',
+    unlimited: f != null && f.limit == null,
+  );
+
+  bool get _manage => adminMay(context, AdminRoles.subscriptionManage);
+
+  bool get _readOnly => !_manage || (_plan?.retired ?? false);
+
+  List<String> get _roleChoices => [
+    ..._meta.professionalRoles,
+    for (final r in _plan?.eligibleRoles ?? const <String>[])
+      if (!_meta.professionalRoles.contains(r)) r,
+  ];
+
+  /// The form's problems, by field.
+  Map<String, String> _validate() {
+    final e = <String, String>{};
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      e['name'] = "Enter the plan's name.";
+    } else if (name.runes.length > 120) {
+      e['name'] = 'Use 120 characters or fewer.';
+    }
+    if (_description.text.trim().runes.length > 2000) {
+      e['description'] = 'Use 2000 characters or fewer.';
+    }
+    final sort = _sort.text.trim();
+    if (sort.isNotEmpty && !RegExp(r'^-?\d+$').hasMatch(sort)) {
+      e['sort_order'] = 'Enter a whole number, or leave it empty.';
+    }
+    final package = _package.text.trim().toUpperCase();
+    if (package.isNotEmpty &&
+        !RegExp(r'^[A-Z][A-Z0-9_]{1,31}$').hasMatch(package)) {
+      e['package_code'] =
+          'Use 2 to 32 capital letters, digits or underscores, starting '
+          'with a letter, for example BUSINESS.';
+    }
+    if (_roles.isEmpty) {
+      e['eligible_roles'] = 'Choose at least one role the plan is offered to.';
+    }
+    for (final l in _limits) {
+      if (l.unlimited) continue;
+      final text = l.text.text.trim();
+      if (text.isEmpty) {
+        if (l.code == activeListingsFeature) {
+          e['limit:${l.code}'] =
+              'Enter the most active listings, or tick Unlimited.';
+        }
+        continue;
+      }
+      final n = RegExp(r'^\d+$').hasMatch(text) ? int.tryParse(text) : null;
+      if (n == null || n > 1000000) {
+        e['limit:${l.code}'] =
+            '${l.label}: enter a whole number from 0 to 1,000,000, or tick '
+            'Unlimited.';
+      }
+    }
+    final benefits = [
+      for (final b in _benefits)
+        if (b.text.text.trim().isNotEmpty) b.text.text.trim(),
+    ];
+    if (benefits.length > _maxBenefits) {
+      e['benefits'] = 'Use 20 benefits or fewer.';
+    } else if (benefits.any((b) => b.runes.length > 200)) {
+      e['benefits'] = 'Keep each benefit to 200 characters or fewer.';
+    }
+    final priceError = _priceProblem();
+    if (priceError != null) e['prices'] = priceError;
+    return e;
+  }
+
+  String? _priceProblem() {
+    final seen = <String>{};
+    var any = false;
+    for (final row in _prices) {
+      final q = row.quarterly.text.trim();
+      final y = row.yearly.text.trim();
+      if (q.isEmpty && y.isEmpty) continue;
+      final currency = row.currency;
+      if (currency == null || currency.isEmpty) {
+        return 'Choose the currency of each price.';
+      }
+      if (!seen.add(currency)) {
+        return '$currency is listed twice. Use one row per currency.';
+      }
+      for (final (amount, period) in [(q, 'quarterly'), (y, 'yearly')]) {
+        if (amount.isEmpty) continue;
+        final minor = RegExp(r'^[0-9]+(\.[0-9]{1,2})?$').hasMatch(amount)
+            ? toMinor(amount)
+            : null;
+        if (minor == null || minor <= BigInt.zero) {
+          return '$currency $period: enter an amount above 0 with at most '
+              'two decimals, for example 30.00.';
+        }
+        any = true;
+      }
+    }
+    if (!any) {
+      return 'Enter at least one price: a quarterly or a yearly amount in '
+          'one currency.';
+    }
+    return null;
+  }
+
+  Map<String, dynamic> _body() {
+    final body = <String, dynamic>{
+      'name': _name.text.trim(),
+      'description': _description.text.trim(),
+      'subscriber_kind': _kind,
+      'eligible_roles': [
+        for (final r in _roleChoices)
+          if (_roles.contains(r)) r,
+      ],
+      'features': [
+        for (final l in _limits)
+          if (l.unlimited)
+            {'code': l.code, 'limit': null}
+          else if (l.text.text.trim().isNotEmpty)
+            {'code': l.code, 'limit': int.parse(l.text.text.trim())},
+      ],
+      'benefits': [
+        for (final b in _benefits)
+          if (b.text.text.trim().isNotEmpty) b.text.text.trim(),
+      ],
+      'prices': [
+        for (final row in _prices) ...[
+          if (row.quarterly.text.trim().isNotEmpty)
+            PlanPrice(
+              currency: row.currency!,
+              period: 'QUARTERLY',
+              amount: row.quarterly.text.trim(),
+            ).toJson(),
+          if (row.yearly.text.trim().isNotEmpty)
+            PlanPrice(
+              currency: row.currency!,
+              period: 'YEARLY',
+              amount: row.yearly.text.trim(),
+            ).toJson(),
+        ],
+      ],
+    };
+    final sort = _sort.text.trim();
+    if (sort.isNotEmpty) body['sort_order'] = int.parse(sort);
+    final package = _package.text.trim().toUpperCase();
+    if (package.isNotEmpty || (_plan?.packageCode ?? '').isNotEmpty) {
+      body['package_code'] = package;
+    }
+    return body;
+  }
+
+  bool _hasError(String anchor) => switch (anchor) {
+    'top' => _notice?.tone == Tone.danger,
+    'features' => _errors.keys.any(
+      (k) => k.startsWith('limit:') || k == 'features',
+    ),
+    _ => _errors.containsKey(anchor),
+  };
+
+  void _focusFirstError() {
+    for (final entry in _anchors.entries) {
+      final target = entry.value.currentContext;
+      if (_hasError(entry.key) && target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 200),
+        );
+        return;
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    final errors = _validate();
+    setState(() {
+      _errors = errors;
+      _notice = null;
+    });
+    if (errors.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirstError());
+      return;
+    }
+    setState(() => _saving = true);
+    final repo = PlansAdmin(adminApi(context));
+    final navigator = Navigator.of(context);
+    try {
+      if (_isNew) {
+        final saved = await repo.create(_body());
+        if (!mounted) return;
+        _replaceWith(navigator, AdminPlanScreen(id: saved.id, created: true));
+        return;
+      }
+      final saved = await repo.update(widget.id!, _body());
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _plan = saved;
+        _fill(saved);
+        _notice = done('The plan was saved.');
+      });
+    } on ApiFailure catch (f) {
+      if (!mounted) return;
+      final fields = <String, String>{};
+      final others = <String>[];
+      f.fields.forEach((key, message) {
+        final name = key.split(RegExp(r'[.\[]')).first;
+        final label = planFieldLabels[name];
+        if (label == null) {
+          others.add(message);
+        } else {
+          fields.putIfAbsent(name, () => fieldText(label, message));
+        }
+      });
+      setState(() {
+        _saving = false;
+        _errors = fields;
+        _notice = fields.isEmpty || others.isNotEmpty
+            ? failed(
+                others.isNotEmpty ? others.join(' ') : planActionMessage(f),
+                detail: f.traceId == null ? null : 'Reference: ${f.traceId}',
+              )
+            : null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirstError());
+    }
+  }
+
+  Future<void> _retire() async {
+    final repo = PlansAdmin(adminApi(context));
+    await showReasonDialog(
+      context,
+      title: 'Retire this plan?',
+      body:
+          'It will no longer be offered, requested or renewed. Subscriptions '
+          'already taken run to their end. Plans are never deleted, and a '
+          'retired plan cannot be offered again.',
+      confirmLabel: 'Yes, retire it',
+      busyLabel: 'Retiring…',
+      cancelLabel: 'Keep it',
+      danger: true,
+      onConfirm: (_) async {
+        try {
+          final plan = await repo.retire(widget.id!);
+          if (mounted) {
+            setState(() {
+              _plan = plan;
+              _fill(plan);
+            });
+          }
+          return null;
+        } on ApiFailure catch (f) {
+          if (f.code == 'PLAN_RETIRED') return null;
+          return DialogProblem(planActionMessage(f));
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _isNew ? 'New subscription plan' : 'Subscription plan';
+    if (_isNew && !_manage) {
+      return AdminPageFrame(
+        title: title,
+        children: const [
+          RoleNoAccess(what: 'new plans', roles: AdminRoles.subscriptionManage),
+        ],
+      );
+    }
+    if (!adminMay(context, AdminRoles.subscriptionRead)) {
+      return AdminPageFrame(
+        title: title,
+        children: const [
+          RoleNoAccess(
+            what: 'the subscription plans',
+            roles: AdminRoles.subscriptionRead,
+          ),
+        ],
+      );
+    }
+    return AdminPageFrame(title: title, children: _content());
+  }
+
+  List<Widget> _content() {
+    if (_loading) return const [LoadingBlock('Loading the plan')];
+    if (_notFound) {
+      return [
+        EmptyBlock(
+          'We could not find that plan',
+          actionLabel: 'Back to the plans',
+          onAction: () => Navigator.of(context).maybePop(),
+        ),
+      ];
+    }
+    if (_error != null) return [LoadError(_error!, onRetry: _load)];
+    final plan = _plan;
+    final readOnly = _readOnly;
+    final text = Theme.of(context).textTheme;
+    final notice = _notice;
+    return [
+      SizedBox(key: _anchors['top']),
+      if (plan != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.x2),
+          child: Wrap(
+            spacing: Space.x2,
+            runSpacing: Space.x1,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ToneBadge(
+                planStatusLabel(plan.status),
+                tone: plan.retired ? Tone.warning : Tone.success,
+              ),
+              if (plan.updatedAt.isNotEmpty)
+                MetaText('Updated ${formatWhen(plan.updatedAt)}'),
+            ],
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: Space.x3),
+        child: Semantics(
+          header: true,
+          child: Text(
+            plan == null ? 'New plan' : plan.name,
+            style: text.headlineSmall,
+          ),
+        ),
+      ),
+      if (notice != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.x3),
+          child: Notice(
+            notice.message,
+            tone: notice.tone,
+            detail: notice.detail,
+            key: const Key('plan-notice'),
+          ),
+        ),
+      if (plan != null && plan.retired)
+        const Padding(
+          padding: EdgeInsets.only(bottom: Space.x3),
+          child: Notice(
+            'This plan is retired.',
+            tone: Tone.info,
+            detail:
+                'It is no longer offered, requested or renewed, and it cannot '
+                'be changed. Subscriptions already taken run to their end.',
+          ),
+        )
+      else if (plan != null)
+        const Padding(
+          padding: EdgeInsets.only(bottom: Space.x3),
+          child: MetaText(
+            'Changes apply to new requests and renewals. Subscriptions '
+            'already requested keep the name, period and amount they were '
+            'invoiced with.',
+          ),
+        ),
+      if (!_manage)
+        const Padding(
+          padding: EdgeInsets.only(bottom: Space.x3),
+          child: Notice(
+            'Read-only. Finance Administrators and Super Administrators '
+            'change plans.',
+            tone: Tone.info,
+          ),
+        ),
+      _mainCard(readOnly),
+      _rolesCard(readOnly),
+      _limitsCard(readOnly),
+      _benefitsCard(readOnly),
+      _pricesCard(readOnly),
+      if (!readOnly) _buttons(plan),
+    ];
+  }
+
+  Widget _gap(Widget child) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.x3),
+    child: child,
+  );
+
+  Widget _text({
+    required String field,
+    required TextEditingController controller,
+    required String label,
+    required bool readOnly,
+    String? hint,
+    int maxLines = 1,
+    TextInputType? keyboard,
+    TextCapitalization caps = TextCapitalization.none,
+  }) => _gap(
+    KeyedSubtree(
+      key: _anchors[field],
+      child: TextField(
+        key: Key('plan-$field'),
+        controller: controller,
+        enabled: !readOnly,
+        minLines: maxLines > 1 ? 2 : 1,
+        maxLines: maxLines,
+        keyboardType: keyboard,
+        textCapitalization: caps,
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: hint,
+          helperMaxLines: 5,
+          errorText: _errors[field],
+          errorMaxLines: 4,
+        ),
+      ),
+    ),
+  );
+
+  Widget _errorLine(String message) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.x2),
+    child: Text(
+      message,
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
+
+  Widget _mainCard(bool readOnly) => AdminSection(
+    title: 'The plan',
+    children: [
+      _text(
+        field: 'name',
+        controller: _name,
+        label: 'Name',
+        readOnly: readOnly,
+      ),
+      _text(
+        field: 'description',
+        controller: _description,
+        label: 'Description',
+        hint: 'Shown to professionals choosing a plan.',
+        maxLines: 6,
+        readOnly: readOnly,
+      ),
+      _gap(
+        KeyedSubtree(
+          key: _anchors['subscriber_kind'],
+          child: SearchableSelectField<String>(
+            key: Key('plan-kind-$_formVersion'),
+            label: 'Who takes it',
+            enabled: !readOnly,
+            value: _kind,
+            options: const [
+              SelectOption('INDIVIDUAL', 'For a person'),
+              SelectOption(
+                'ORGANISATION',
+                'For an organisation (its principal takes it)',
+              ),
+            ],
+            onChanged: (v) => setState(() => _kind = v ?? 'INDIVIDUAL'),
+          ),
+        ),
+      ),
+      if (_errors['subscriber_kind'] != null)
+        _errorLine(_errors['subscriber_kind']!),
+      _text(
+        field: 'sort_order',
+        controller: _sort,
+        label: 'Sort order',
+        hint: 'Lower numbers are listed first.',
+        keyboard: const TextInputType.numberWithOptions(signed: true),
+        readOnly: readOnly,
+      ),
+      _text(
+        field: 'package_code',
+        controller: _package,
+        label: 'Listing package code',
+        hint:
+            'The code of a listing package, for example BUSINESS. When a '
+            'subscription to this plan is paid, the subscriber gets that '
+            'package of their country for the paid period, if it is active '
+            'there. Leave it empty to grant none.',
+        caps: TextCapitalization.characters,
+        readOnly: readOnly,
+      ),
+    ],
+  );
+
+  Widget _rolesCard(bool readOnly) {
+    final choices = _roleChoices;
+    return KeyedSubtree(
+      key: _anchors['eligible_roles'],
+      child: AdminSection(
+        title: 'Offered to',
+        children: [
+          const MetaText(
+            'Only people whose role is approved can take the plan.',
+          ),
+          const SizedBox(height: Space.x2),
+          if (choices.isEmpty)
+            const Text('No professional roles were sent by the API.'),
+          for (final r in choices)
+            CheckboxListTile(
+              key: Key('plan-role-$r'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _roles.contains(r),
+              title: Text(accountRoleLabel(r, _labels)),
+              onChanged: readOnly
+                  ? null
+                  : (v) => setState(() {
+                      if (v ?? false) {
+                        _roles.add(r);
+                      } else {
+                        _roles.remove(r);
+                      }
+                    }),
+            ),
+          if (_errors['eligible_roles'] != null)
+            _errorLine(_errors['eligible_roles']!),
+        ],
+      ),
+    );
+  }
+
+  Widget _limitsCard(bool readOnly) => KeyedSubtree(
+    key: _anchors['features'],
+    child: AdminSection(
+      title: 'Limits',
+      children: [
+        const MetaText(
+          'Leave a limit empty to leave it out of the plan. Limits are shown '
+          'to subscribers but not enforced yet.',
+        ),
+        const SizedBox(height: Space.x3),
+        for (final l in _limits) ...[
+          TextField(
+            key: Key('plan-limit-${l.code}'),
+            controller: l.text,
+            enabled: !readOnly && !l.unlimited,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Most ${l.label.toLowerCase()}',
+              errorText: _errors['limit:${l.code}'],
+              errorMaxLines: 4,
+            ),
+          ),
+          CheckboxListTile(
+            key: Key('plan-unlimited-${l.code}'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: l.unlimited,
+            title: const Text('Unlimited'),
+            onChanged: readOnly
+                ? null
+                : (v) => setState(() => l.unlimited = v ?? false),
+          ),
+          const SizedBox(height: Space.x2),
+        ],
+        if (_errors['features'] != null) _errorLine(_errors['features']!),
+      ],
+    ),
+  );
+
+  Widget _benefitsCard(bool readOnly) => KeyedSubtree(
+    key: _anchors['benefits'],
+    child: AdminSection(
+      title: 'Benefits',
+      children: [
+        const MetaText(
+          'Short lines shown with the plan, up to 20. Empty lines are left '
+          'out.',
+        ),
+        const SizedBox(height: Space.x3),
+        if (_benefits.isEmpty) _gap(const Text('No benefits listed.')),
+        for (final (i, b) in _benefits.indexed)
+          _gap(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: Key('plan-benefit-${b.id}'),
+                    controller: b.text,
+                    enabled: !readOnly,
+                    decoration: InputDecoration(labelText: 'Benefit ${i + 1}'),
+                  ),
+                ),
+                if (!readOnly)
+                  IconButton(
+                    key: Key('plan-benefit-remove-${b.id}'),
+                    tooltip: 'Remove benefit ${i + 1}',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => setState(() {
+                      _benefits.remove(b);
+                      _later(b.text.dispose);
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        if (_errors['benefits'] != null) _errorLine(_errors['benefits']!),
+        if (!readOnly && _benefits.length < _maxBenefits)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('plan-add-benefit'),
+              onPressed: () =>
+                  setState(() => _benefits.add(_BenefitRow(_nextId++, ''))),
+              icon: const Icon(Icons.add),
+              label: const Text('Add a benefit'),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _pricesCard(bool readOnly) => KeyedSubtree(
+    key: _anchors['prices'],
+    child: AdminSection(
+      title: 'Prices',
+      children: [
+        const MetaText(
+          'One row per currency. Quarterly is for 3 months, yearly for a '
+          'year. Either may be left empty, but the plan needs at least one '
+          "price. Professionals see the price in their country's currency.",
+        ),
+        const SizedBox(height: Space.x3),
+        for (final row in _prices) _priceRow(row, readOnly),
+        if (_errors['prices'] != null) _errorLine(_errors['prices']!),
+        if (!readOnly)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('plan-add-price'),
+              onPressed: () =>
+                  setState(() => _prices.add(_PriceRow(_nextId++, null))),
+              icon: const Icon(Icons.add),
+              label: const Text('Add a currency'),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _priceRow(_PriceRow row, bool readOnly) {
+    final options = [
+      ..._currencies,
+      if (row.currency != null &&
+          !_currencies.any((o) => o.value == row.currency))
+        SelectOption(row.currency!, row.currency!),
+    ];
+    return Container(
+      key: Key('plan-price-${row.id}'),
+      margin: const EdgeInsets.only(bottom: Space.x3),
+      padding: const EdgeInsets.all(Space.x3),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _gap(
+            SearchableSelectField<String>(
+              key: Key('plan-price-currency-${row.id}-$_formVersion'),
+              label: 'Currency',
+              enabled: !readOnly,
+              value: row.currency,
+              options: options,
+              onChanged: (v) => setState(() => row.currency = v),
+            ),
+          ),
+          _gap(
+            TextField(
+              key: Key('plan-price-quarterly-${row.id}'),
+              controller: row.quarterly,
+              enabled: !readOnly,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Quarterly',
+                hintText: '30.00',
+              ),
+            ),
+          ),
+          TextField(
+            key: Key('plan-price-yearly-${row.id}'),
+            controller: row.yearly,
+            enabled: !readOnly,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Yearly',
+              hintText: '100.00',
+            ),
+          ),
+          if (!readOnly && _prices.length > 1)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: Key('plan-price-remove-${row.id}'),
+                onPressed: () => setState(() {
+                  _prices.remove(row);
+                  _later(row.dispose);
+                }),
+                child: const Text('Remove'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buttons(SubscriptionPlan? plan) => Wrap(
+    spacing: Space.x2,
+    runSpacing: Space.x2,
+    children: [
+      FilledButton(
+        key: const Key('plan-save'),
+        onPressed: _saving ? null : _save,
+        child: Text(
+          _saving
+              ? 'Saving…'
+              : plan == null
+              ? 'Create the plan'
+              : 'Save changes',
+        ),
+      ),
+      OutlinedButton(
+        key: const Key('plan-cancel'),
+        onPressed: _saving ? null : () => Navigator.of(context).maybePop(),
+        child: const Text('Cancel'),
+      ),
+      if (plan != null)
+        DangerButton(
+          key: const Key('plan-retire'),
+          label: 'Retire the plan',
+          onPressed: _saving ? null : _retire,
+        ),
+    ],
+  );
+}

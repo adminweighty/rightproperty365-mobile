@@ -1,0 +1,357 @@
+import '../../../core/api/api_client.dart';
+import '../../../core/widgets/searchable_select.dart';
+import '../admin_data.dart' show titleFromCode;
+import '../kit/admin_countries.dart' show Country;
+import '../kit/admin_format.dart';
+
+/// Names of the plan limits.
+const planFeatureLabels = {
+  'MAX_ACTIVE_LISTINGS': 'Active listings',
+  'MAX_FEATURED_LISTINGS': 'Featured listings',
+  'MAX_TEAM_MEMBERS': 'Team members',
+};
+
+/// The limit every plan needs (or Unlimited).
+const activeListingsFeature = 'MAX_ACTIVE_LISTINGS';
+
+/// Who takes a plan, as shown in the list.
+const subscriberKindLabels = {
+  'INDIVIDUAL': 'For a person',
+  'ORGANISATION': 'For an organisation',
+};
+
+/// A limit's name: the known label, else the API's, else the code in words.
+String featureLabel(String code, [String? apiLabel]) =>
+    planFeatureLabels[code] ??
+    (apiLabel != null && apiLabel.isNotEmpty ? apiLabel : titleFromCode(code));
+
+/// One limit of a plan.
+class PlanFeature {
+  const PlanFeature({required this.code, this.label, this.limit});
+
+  factory PlanFeature.fromJson(Map<String, dynamic> json) => PlanFeature(
+    code: json['code'] as String? ?? '',
+    label: json['label'] as String?,
+    limit: (json['limit'] as num?)?.toInt(),
+  );
+
+  final String code;
+  final String? label;
+
+  /// Null: unlimited.
+  final int? limit;
+}
+
+/// One price of a plan: an amount per currency and period.
+class PlanPrice {
+  const PlanPrice({
+    required this.currency,
+    required this.period,
+    required this.amount,
+  });
+
+  factory PlanPrice.fromJson(Map<String, dynamic> json) => PlanPrice(
+    currency: json['currency_code'] as String? ?? '',
+    period: json['period'] as String? ?? '',
+    amount: '${json['amount'] ?? ''}',
+  );
+
+  final String currency;
+
+  /// `QUARTERLY` or `YEARLY`.
+  final String period;
+
+  /// A decimal string, such as "30.00".
+  final String amount;
+
+  Map<String, dynamic> toJson() => {
+    'currency_code': currency,
+    'period': period,
+    'amount': amount,
+  };
+}
+
+/// A subscription plan professionals can take.
+class SubscriptionPlan {
+  const SubscriptionPlan({
+    required this.id,
+    required this.name,
+    this.description = '',
+    this.subscriberKind = 'INDIVIDUAL',
+    this.eligibleRoles = const [],
+    this.features = const [],
+    this.benefits = const [],
+    this.prices = const [],
+    this.status = 'ACTIVE',
+    this.sortOrder = 0,
+    this.packageCode,
+    this.createdAt = '',
+    this.updatedAt = '',
+    this.retiredAt,
+  });
+
+  factory SubscriptionPlan.fromJson(Map<String, dynamic> json) =>
+      SubscriptionPlan(
+        id: json['id'] as String? ?? '',
+        name: json['name'] as String? ?? '',
+        description: json['description'] as String? ?? '',
+        subscriberKind: json['subscriber_kind'] as String? ?? 'INDIVIDUAL',
+        eligibleRoles: [
+          for (final r in (json['eligible_roles'] as List?) ?? const [])
+            if (r is String) r,
+        ],
+        features: [
+          for (final f in (json['features'] as List?) ?? const [])
+            if (f is Map<String, dynamic>) PlanFeature.fromJson(f),
+        ],
+        benefits: [
+          for (final b in (json['benefits'] as List?) ?? const [])
+            if (b is String) b,
+        ],
+        prices: [
+          for (final p in (json['prices'] as List?) ?? const [])
+            if (p is Map<String, dynamic>) PlanPrice.fromJson(p),
+        ],
+        status: json['status'] as String? ?? 'ACTIVE',
+        sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+        packageCode: json['package_code'] as String?,
+        createdAt: json['created_at'] as String? ?? '',
+        updatedAt: json['updated_at'] as String? ?? '',
+        retiredAt: json['retired_at'] as String?,
+      );
+
+  final String id;
+  final String name;
+  final String description;
+
+  /// `INDIVIDUAL` or `ORGANISATION`.
+  final String subscriberKind;
+  final List<String> eligibleRoles;
+  final List<PlanFeature> features;
+  final List<String> benefits;
+  final List<PlanPrice> prices;
+
+  /// `ACTIVE` (offered) or `RETIRED`.
+  final String status;
+  final int sortOrder;
+
+  /// The listing package granted when a subscription is paid.
+  final String? packageCode;
+  final String createdAt;
+  final String updatedAt;
+  final String? retiredAt;
+
+  bool get retired => status == 'RETIRED';
+
+  /// The limit with [code], if the plan has it.
+  PlanFeature? feature(String code) {
+    for (final f in features) {
+      if (f.code == code) return f;
+    }
+    return null;
+  }
+}
+
+/// The plan list with what the editor offers: limits and roles.
+class AdminPlans {
+  const AdminPlans({
+    this.plans = const [],
+    this.featureCodes = const [],
+    this.professionalRoles = const [],
+  });
+
+  factory AdminPlans.fromJson(Map<String, dynamic> json) => AdminPlans(
+    plans: [
+      for (final p in (json['plans'] as List?) ?? const [])
+        if (p is Map<String, dynamic>) SubscriptionPlan.fromJson(p),
+    ],
+    featureCodes: [
+      for (final c in (json['feature_codes'] as List?) ?? const [])
+        if (c is String) c,
+    ],
+    professionalRoles: [
+      for (final r in (json['professional_roles'] as List?) ?? const [])
+        if (r is String) r,
+    ],
+  );
+
+  final List<SubscriptionPlan> plans;
+  final List<String> featureCodes;
+  final List<String> professionalRoles;
+}
+
+/// "Offered" or "Retired".
+String planStatusLabel(String status) =>
+    status == 'RETIRED' ? 'Retired' : 'Offered';
+
+/// "USD 30.00 quarterly · USD 100.00 yearly", by currency then quarterly
+/// first; "No prices" when there are none.
+String planPricesText(List<PlanPrice> prices) {
+  if (prices.isEmpty) return 'No prices';
+  int rank(String period) => period == 'QUARTERLY' ? 0 : 1;
+  final sorted = [...prices]
+    ..sort((a, b) {
+      final byCurrency = a.currency.compareTo(b.currency);
+      return byCurrency != 0 ? byCurrency : rank(a.period) - rank(b.period);
+    });
+  return [
+    for (final p in sorted)
+      '${moneyText(p.amount, p.currency)} '
+          '${p.period == 'QUARTERLY'
+              ? 'quarterly'
+              : p.period == 'YEARLY'
+              ? 'yearly'
+              : p.period.toLowerCase()}',
+  ].join(' · ');
+}
+
+/// "Active listings: Unlimited" (or a number, or "Not set"), with the
+/// listing package when there is one.
+String planLimitText(SubscriptionPlan plan) {
+  final f = plan.feature(activeListingsFeature);
+  final limit = f == null
+      ? 'Not set'
+      : f.limit == null
+      ? 'Unlimited'
+      : '${f.limit}';
+  final package = plan.packageCode;
+  return 'Active listings: $limit'
+      '${package != null && package.isNotEmpty ? ' · Listing package: $package' : ''}';
+}
+
+/// What a plan error code means; anything else is the API's message.
+const planActionMessages = {
+  'PLAN_NOT_ELIGIBLE': 'This plan is not offered to your approved roles.',
+  'NOT_ORGANISATION_OWNER':
+      'Only the principal (owner) of the organisation can take a plan for it.',
+  'SUBSCRIPTION_PENDING_EXISTS':
+      'There is already a request waiting for payment. Pay that invoice, or '
+      'withdraw it first.',
+  'SUBSCRIPTION_ACTIVE_EXISTS':
+      'There is already a subscription in force or paid for later. Renew it '
+      'when renewal opens.',
+  'PLAN_NOT_AVAILABLE': 'This plan is no longer offered.',
+  'PRICE_NOT_AVAILABLE':
+      'This plan has no price in that currency for that period.',
+  'PLAN_NOT_FOUND': 'We could not find that plan.',
+  'PLAN_RETIRED': 'This plan was retired, so it cannot be changed.',
+  'RENEWAL_NOT_OPEN':
+      'Renewal opens 30 days before the end of the current period.',
+  'SUBSCRIPTION_NOT_FOUND': 'We could not find that subscription.',
+  'SUBSCRIPTION_STATE_CONFLICT':
+      'The subscription has changed since this page loaded. It has been '
+      'loaded again.',
+  'PAYMENT_AMOUNT_TOO_LOW':
+      'The amount received must cover the invoice amount.',
+  'RATE_LIMITED':
+      'That was a lot of changes at once. Please wait a minute and try again.',
+};
+
+/// The words for a failed plan request.
+String planActionMessage(Object failure) {
+  if (failure is ApiFailure) {
+    return planActionMessages[failure.code] ?? failure.message;
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+/// The editor's labels for the API's field names.
+const planFieldLabels = {
+  'name': 'Name',
+  'description': 'Description',
+  'subscriber_kind': 'Who takes it',
+  'eligible_roles': 'Roles',
+  'features': 'Limits',
+  'benefits': 'Benefits',
+  'prices': 'Prices',
+  'sort_order': 'Sort order',
+  'package_code': 'Listing package code',
+};
+
+const _commonCurrencies = ['USD', 'ZAR', 'GBP', 'EUR', 'ZWG'];
+
+/// The currencies a price can be in: those of the countries, the common
+/// ones first (USD, ZAR, GBP, EUR, ZWG) and the rest A to Z. USD is always
+/// there. Each is found by its countries' names too.
+List<SelectOption<String>> planCurrencyOptions(List<Country> countries) {
+  final names = <String, List<String>>{'USD': []};
+  for (final c in countries) {
+    final code = c.currency.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(code)) continue;
+    names.putIfAbsent(code, () => []).add(c.name);
+  }
+  final codes = names.keys.toList()
+    ..sort((a, b) {
+      final ia = _commonCurrencies.indexOf(a);
+      final ib = _commonCurrencies.indexOf(b);
+      if (ia >= 0 || ib >= 0) {
+        if (ia < 0) return 1;
+        if (ib < 0) return -1;
+        return ia - ib;
+      }
+      return a.compareTo(b);
+    });
+  return [
+    for (final code in codes)
+      SelectOption(code, code, keywords: names[code]!.join(' ')),
+  ];
+}
+
+/// The subscription plans, as administrators manage them. Throws
+/// [ApiFailure].
+class PlansAdmin {
+  PlansAdmin(this._api);
+  final ApiClient _api;
+
+  static const _base = '/v1/admin/subscription-plans';
+
+  /// Every plan (retired too), with the limits and roles on offer.
+  Future<AdminPlans> list() async =>
+      AdminPlans.fromJson((await _api.get(_base)).body);
+
+  Future<SubscriptionPlan> get(String id) async =>
+      _plan((await _api.get('$_base/${Uri.encodeComponent(id)}')).body);
+
+  Future<SubscriptionPlan> create(Map<String, dynamic> body) async =>
+      _plan((await _api.postJson(_base, body)).body);
+
+  Future<SubscriptionPlan> update(String id, Map<String, dynamic> body) async =>
+      _plan(
+        (await _api.patchJson('$_base/${Uri.encodeComponent(id)}', body)).body,
+      );
+
+  Future<SubscriptionPlan> retire(String id) async =>
+      _plan((await _api.post('$_base/${Uri.encodeComponent(id)}/retire')).body);
+
+  /// The names of the account roles (`GET /v1/reference`, set
+  /// `account_roles`). Empty when it cannot be read.
+  Future<Map<String, String>> roleLabels() async {
+    try {
+      final body = (await _api.get('/v1/reference')).body;
+      final data = body['data'];
+      final sets =
+          body['sets'] ?? (data is Map<String, dynamic> ? data['sets'] : null);
+      final roles = sets is Map<String, dynamic> ? sets['account_roles'] : null;
+      return {
+        for (final r in (roles is List ? roles : const []))
+          if (r is Map<String, dynamic> && r['code'] is String)
+            r['code'] as String: r['label'] as String? ?? '',
+      };
+    } on ApiFailure {
+      return const {};
+    }
+  }
+
+  static SubscriptionPlan _plan(Map<String, dynamic> body) =>
+      SubscriptionPlan.fromJson(
+        body['plan'] is Map<String, dynamic>
+            ? body['plan'] as Map<String, dynamic>
+            : body,
+      );
+}
+
+/// A role's name from [labels], else the code in words.
+String accountRoleLabel(String code, Map<String, String> labels) {
+  final label = labels[code];
+  return label != null && label.isNotEmpty ? label : titleFromCode(code);
+}

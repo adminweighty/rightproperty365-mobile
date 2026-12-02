@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rightproperty365/app/router.dart';
 import 'package:rightproperty365/core/api/api_client.dart';
+import 'package:rightproperty365/features/admin/accounts/users_screens.dart';
+import 'package:rightproperty365/features/admin/insights/audit_screen.dart';
 import 'package:rightproperty365/features/admin/admin_auth.dart';
 import 'package:rightproperty365/features/admin/admin_data.dart';
 import 'package:rightproperty365/features/admin/admin_nav.dart';
@@ -505,8 +507,9 @@ void main() {
       expect(find.byKey(const Key('admin-tool-audit')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('admin-tool-audit')));
       await tester.tap(find.byKey(const Key('admin-tool-audit')));
-      await tester.pump();
-      expect(test.opened.last.path, '/admin/audit');
+      await settle(tester);
+      expect(find.byType(AdminAuditScreen), findsOneWidget);
+      expect(test.opened, isEmpty);
     });
 
     testWidgets('reports a role may not read are not asked for', (
@@ -532,10 +535,14 @@ void main() {
       for (final heading in ['REVIEWS', 'ACCOUNTS', 'BILLING', 'SETUP']) {
         expect(find.text(heading), findsOneWidget);
       }
-      expect(find.byKey(const Key('admin-nav-verifications')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('admin-nav-verifications')));
+      // Every page opens in the app, with no website mark.
+      expect(find.byIcon(Icons.open_in_new), findsNothing);
+      final users = find.byKey(const Key('admin-nav-users'));
+      await tester.ensureVisible(users);
+      await tester.tap(users);
       await settle(tester);
-      expect(test.opened.last.path, '/admin/verifications');
+      expect(find.byType(AdminUsersScreen), findsOneWidget);
+      expect(test.opened, isEmpty);
     });
 
     testWidgets('holds on a small phone at 200% text', (tester) async {

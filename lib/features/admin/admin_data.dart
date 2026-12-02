@@ -225,6 +225,9 @@ class AdminRepository {
 
   final ApiClient _api;
 
+  /// For the administrator pages' own requests.
+  ApiClient get api => _api;
+
   Future<AdminOverview> overview() async =>
       AdminOverview.fromJson((await _api.get('/v1/admin/overview')).body);
 

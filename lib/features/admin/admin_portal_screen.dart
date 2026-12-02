@@ -13,13 +13,32 @@ import '../analytics/analytics_repository.dart';
 import '../auth/data/auth_models.dart';
 import '../portal/portal_charts.dart';
 import 'admin_data.dart';
+import 'admin_links.dart';
 import 'admin_nav.dart';
+import 'kit/admin_widgets.dart' show pushAdmin;
 
-/// Opens an administrator page. Pages the app does not have yet open on
-/// the website, where the administrator signs in as usual.
-void openAdminPage(BuildContext context, AdminPage page) =>
-    AppScope.of(context)
-        .openLink(Uri.parse('${AppConfig.webBaseUrl}${page.webPath}'));
+/// Opens an administrator page: the app's own when it has one, else the
+/// website's, where the administrator signs in as usual.
+void openAdminPage(BuildContext context, AdminPage page) {
+  final screen = nativeAdminPages[page.id];
+  if (screen != null) {
+    pushAdmin(context, screen());
+    return;
+  }
+  AppScope.of(context)
+      .openLink(Uri.parse('${AppConfig.webBaseUrl}${page.webPath}'));
+}
+
+/// Marks a page the app does not have yet: it opens on the website.
+Widget? _websiteMark(AdminPage page, {Color? color}) =>
+    nativeAdminPages.containsKey(page.id)
+    ? null
+    : Icon(
+        Icons.open_in_new,
+        size: 18,
+        color: color,
+        semanticLabel: 'Opens on the website',
+      );
 
 enum AdminTab {
   overview('Overview', Icons.dashboard_outlined),
@@ -245,8 +264,7 @@ class AdminDrawer extends StatelessWidget {
                   key: Key('admin-nav-${page.id}'),
                   leading: Icon(page.icon),
                   title: Text(page.label),
-                  // Not in the app yet: opens on the website.
-                  trailing: Icon(Icons.open_in_new, size: 18, color: c.subtle),
+                  trailing: _websiteMark(page, color: c.subtle),
                   onTap: () {
                     Scaffold.of(context).closeDrawer();
                     openAdminPage(context, page);
@@ -1066,7 +1084,11 @@ class _Tools extends StatelessWidget {
         _heading(
           context,
           'Every administrator page',
-          'Pages marked with an arrow open on the website for now.',
+          adminGroups.every(
+                (g) => g.pages.every((p) => nativeAdminPages.containsKey(p.id)),
+              )
+              ? null
+              : 'Pages marked with an arrow open on the website for now.',
         ),
         for (final (gi, group) in groups.indexed) ...[
           Padding(
@@ -1085,7 +1107,7 @@ class _Tools extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: HueChip(page.icon, ChartHues.at(gi), size: 16),
               title: Text(page.label),
-              trailing: const Icon(Icons.open_in_new, size: 18),
+              trailing: _websiteMark(page),
               onTap: () => openAdminPage(context, page),
             ),
         ],
