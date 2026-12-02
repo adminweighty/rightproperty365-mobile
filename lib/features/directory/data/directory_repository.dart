@@ -57,6 +57,8 @@ class SampleDirectoryRepository implements DirectoryRepository {
     if (!directories.any((d) => d.kind == DirectoryKind.solicitors)) {
       directories.add(solicitorsDirectory);
     }
+    // Shown in the order of [DirectoryKind], whatever order the data has.
+    directories.sort((a, b) => a.kind.index.compareTo(b.kind.index));
     return SampleDirectoryRepository(
       directories: directories,
       profiles: [

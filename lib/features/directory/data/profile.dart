@@ -1,12 +1,12 @@
 import '../../../core/terminology.dart';
 
-/// The six public directories. [slug] is the value used by the web routes and
+/// The public directories, in the order they are shown. [slug] is the value used by the web routes and
 /// by the API's `recipient.kind`.
 enum DirectoryKind {
   agencies('agencies'),
   agents('agents'),
-  developers('developers'),
   propertyManagers('property-managers'),
+  developers('developers'),
   hosts('hosts'),
   serviceProviders('service-providers'),
   solicitors('solicitors');

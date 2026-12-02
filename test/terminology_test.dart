@@ -231,7 +231,7 @@ void main() {
       directory.info(DirectoryKind.agencies).singular,
       'Real Estate Agency',
     );
-    expect(directory.info(DirectoryKind.agents).title, 'Estate Agents');
+    expect(directory.info(DirectoryKind.agents).title, 'Independent Agents');
     expect(
       directory.info(DirectoryKind.propertyManagers).title,
       'Property Managers',

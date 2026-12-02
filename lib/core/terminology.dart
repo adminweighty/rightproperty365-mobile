@@ -14,6 +14,9 @@ abstract final class Terms {
   // Real Estate Professionals
   static const estateAgent = 'Estate Agent';
   static const estateAgents = 'Estate Agents';
+
+  /// The heading of the directory of agents.
+  static const independentAgents = 'Independent Agents';
   static const salesAgent = 'Sales Agent';
   static const lettingsAgent = 'Lettings Agent';
   static const propertyManager = 'Property Manager';
@@ -289,7 +292,7 @@ String listingOwnerTitle({required bool forSale}) =>
 /// the directory's slug; kinds not listed keep the title from the data.
 const directoryTitles = {
   'agencies': (title: Terms.agencies, singular: Terms.agency),
-  'agents': (title: Terms.estateAgents, singular: Terms.estateAgent),
+  'agents': (title: Terms.independentAgents, singular: Terms.estateAgent),
   'developers': (title: 'Property Developers', singular: 'Property Developer'),
   'property-managers': (
     title: 'Property Managers',
