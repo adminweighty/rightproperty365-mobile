@@ -70,7 +70,7 @@ Push runs through Firebase Cloud Messaging, configured by `android/app/google-se
 - **Handling.** A push tapped from the background or from closed opens the same screen as the in-app item, and marks it read. A push that arrives on screen shows a short banner with Open and updates the count. The text is exactly what the server sends (a reference and an area, never names or messages).
 
 What only the owner of the Firebase project can do:
-- upload an APNs authentication key to the Firebase iOS app (needs an Apple developer account), and add the Push Notifications capability to the Runner target in Xcode (needs a Mac and the team's signing);
+- upload an APNs authentication key to the Firebase iOS app (done), and enable Push Notifications on the App ID in the Apple developer account so the provisioning profile carries it. The Runner target already has the capability: `ios/Runner/Runner.entitlements` holds `aps-environment` (`development` in the file; Xcode signs distribution builds as `production`);
 - give the API a service account (`FCM_PROJECT_ID` and the service-account JSON). Until then the API sends no push at all, and the app works from the in-app centre.
 
 ### Permissions
@@ -112,7 +112,7 @@ There is no Mac here, so iOS is checked on GitHub's macOS runners: `.github/work
 A green run shows the iOS project, its packages and the Dart code compile for iPhone. It does **not** show:
 - that the app installs and runs on an iPhone or simulator (the job builds for devices, unsigned, and runs no UI);
 - signing, provisioning or upload to App Store Connect (needs the Apple team, a distribution certificate and a profile);
-- push: the Push Notifications capability and the APNs key in Firebase are not set up;
+- push: the `aps-environment` entitlement is in the project and the APNs key is in Firebase, but only a signed build with an App ID that has Push Notifications gets a device token;
 - Universal Links: the Associated Domains entitlement is in the project, but only a signed build with an App ID that has the capability, plus the website's `apple-app-site-association`, can use it;
 - the iPhone calendar falls back to Google Calendar's page (no native EventKit sheet yet).
 
@@ -353,7 +353,7 @@ These are required by the specification and come later:
 - Directory and listing data from the API. The app still bundles the earlier sample data, so the solicitor firms and other profiles now in the backend do not appear yet.
 - Onboarding for professional roles (details and document upload) in the app; it exists in the API and on the website.
 - There is no payment in the app, by design: subscriptions are recorded by Platform Administrators on the web
-- Push on iPhone: needs the APNs key in Firebase and the Push Notifications capability added on a Mac. Push on Android needs the API's service account before anything is sent.
+- Push on iPhone: the APNs key is in Firebase and the entitlement is in the project; it still needs a signed build to be tried on a device. Push on Android needs the API's service account before anything is sent.
 - Photo galleries
 - Real listing and directory data from the API
 - Bundled Inter font (the platform sans is used), localisation
