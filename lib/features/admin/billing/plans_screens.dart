@@ -31,7 +31,8 @@ void _replaceWith(NavigatorState navigator, Widget screen) {
   navigator.pushReplacement(route, result: route.popped);
 }
 
-/// The subscription plans: offered and retired, with their prices.
+/// The pricing packages (the subscription plans, API 0.63.0): offered and
+/// retired, with their prices and the founding offer.
 class AdminPlansScreen extends StatefulWidget {
   const AdminPlansScreen({super.key});
 
@@ -45,6 +46,7 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
   Object? _error;
   String? _status;
   bool _started = false;
+  int _offerVersion = 0;
 
   @override
   void didChangeDependencies() {
@@ -63,6 +65,8 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
       final names = await labels;
       if (!mounted) return;
       setState(() {
+        // A reload (not the first load) reads the founding offer again.
+        if (_data != null) _offerVersion++;
         _data = data;
         _labels = names;
       });
@@ -80,13 +84,13 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const title = 'Subscription plans';
+    const title = 'Pricing packages';
     if (!adminMay(context, AdminRoles.subscriptionRead)) {
       return const AdminPageFrame(
         title: title,
         children: [
           RoleNoAccess(
-            what: 'the subscription plans',
+            what: 'the pricing packages',
             roles: AdminRoles.subscriptionRead,
           ),
         ],
@@ -99,9 +103,10 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
       children: [
         const AdminIntro(
           title,
-          'What professionals can subscribe to, with a price per currency '
-          'for 3 months or a year. A retired plan is no longer offered; '
-          'subscriptions already taken run to their end.',
+          'What agencies and professionals subscribe to: the price for 3 '
+          'months or a year, how many listings can be live at once, and what '
+          'is included. The same in every country. A retired package is no '
+          'longer offered; subscriptions already taken run to their end.',
         ),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.x3),
@@ -119,13 +124,14 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
                   key: const Key('new-plan'),
                   onPressed: () => _open(const AdminPlanScreen()),
                   icon: const Icon(Icons.add),
-                  label: const Text('New plan'),
+                  label: const Text('New package'),
                 ),
             ],
           ),
         ),
+        FoundingOfferCard(key: ValueKey(_offerVersion), canEdit: manage),
         ChipBar<String?>(
-          label: 'Plan status',
+          label: 'Package status',
           keyPrefix: 'plan-status',
           choices: const [
             (value: null, label: 'All'),
@@ -143,7 +149,7 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
   List<Widget> _body(bool manage) {
     if (_error != null) return [LoadError(_error!, onRetry: _load)];
     final data = _data;
-    if (data == null) return const [LoadingBlock('Loading the plans')];
+    if (data == null) return const [LoadingBlock('Loading the packages')];
     final plans = [
       for (final p in data.plans)
         if (_status == null || p.status == _status) p,
@@ -151,8 +157,8 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
     if (plans.isEmpty) {
       return [
         EmptyBlock(
-          'No plans here',
-          actionLabel: manage ? 'Create a plan' : null,
+          'No packages here',
+          actionLabel: manage ? 'Create a package' : null,
           onAction: manage ? () => _open(const AdminPlanScreen()) : null,
         ),
       ];
@@ -199,9 +205,15 @@ class _PriceRow {
   final quarterly = TextEditingController();
   final yearly = TextEditingController();
 
+  /// Founding prices beside the standard ones (API 0.63.0).
+  final foundingQuarterly = TextEditingController();
+  final foundingYearly = TextEditingController();
+
   void dispose() {
     quarterly.dispose();
     yearly.dispose();
+    foundingQuarterly.dispose();
+    foundingYearly.dispose();
   }
 }
 
@@ -256,7 +268,6 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
   final _name = TextEditingController();
   final _description = TextEditingController();
   final _sort = TextEditingController();
-  final _package = TextEditingController();
   String _kind = 'INDIVIDUAL';
   final Set<String> _roles = {};
   List<_LimitRow> _limits = [];
@@ -286,7 +297,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
   void initState() {
     super.initState();
     if (widget.created) {
-      _notice = done('The plan was created. It is offered at once.');
+      _notice = done('The package was created. It is offered at once.');
     }
   }
 
@@ -306,7 +317,6 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     _name.dispose();
     _description.dispose();
     _sort.dispose();
-    _package.dispose();
     for (final l in _limits) {
       l.text.dispose();
     }
@@ -370,7 +380,6 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     _name.text = plan?.name ?? '';
     _description.text = plan?.description ?? '';
     _sort.text = plan == null ? '' : '${plan.sortOrder}';
-    _package.text = plan?.packageCode ?? '';
     _kind = plan?.subscriberKind ?? 'INDIVIDUAL';
     _roles
       ..clear()
@@ -415,8 +424,14 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         p.currency,
         () => _PriceRow(_nextId++, p.currency),
       );
-      if (p.period == 'QUARTERLY') row.quarterly.text = p.amount;
-      if (p.period == 'YEARLY') row.yearly.text = p.amount;
+      if (p.period == 'QUARTERLY') {
+        row.quarterly.text = p.amount;
+        row.foundingQuarterly.text = p.foundingAmount ?? '';
+      }
+      if (p.period == 'YEARLY') {
+        row.yearly.text = p.amount;
+        row.foundingYearly.text = p.foundingAmount ?? '';
+      }
     }
     _prices = byCurrency.isEmpty
         ? [_PriceRow(_nextId++, 'USD')]
@@ -449,7 +464,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     final e = <String, String>{};
     final name = _name.text.trim();
     if (name.isEmpty) {
-      e['name'] = "Enter the plan's name.";
+      e['name'] = "Enter the package's name.";
     } else if (name.runes.length > 120) {
       e['name'] = 'Use 120 characters or fewer.';
     }
@@ -460,15 +475,9 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     if (sort.isNotEmpty && !RegExp(r'^-?\d+$').hasMatch(sort)) {
       e['sort_order'] = 'Enter a whole number, or leave it empty.';
     }
-    final package = _package.text.trim().toUpperCase();
-    if (package.isNotEmpty &&
-        !RegExp(r'^[A-Z][A-Z0-9_]{1,31}$').hasMatch(package)) {
-      e['package_code'] =
-          'Use 2 to 32 capital letters, digits or underscores, starting '
-          'with a letter, for example BUSINESS.';
-    }
     if (_roles.isEmpty) {
-      e['eligible_roles'] = 'Choose at least one role the plan is offered to.';
+      e['eligible_roles'] =
+          'Choose at least one role the package is offered to.';
     }
     for (final l in _limits) {
       if (l.unlimited) continue;
@@ -507,7 +516,9 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     for (final row in _prices) {
       final q = row.quarterly.text.trim();
       final y = row.yearly.text.trim();
-      if (q.isEmpty && y.isEmpty) continue;
+      final fq = row.foundingQuarterly.text.trim();
+      final fy = row.foundingYearly.text.trim();
+      if (q.isEmpty && y.isEmpty && fq.isEmpty && fy.isEmpty) continue;
       final currency = row.currency;
       if (currency == null || currency.isEmpty) {
         return 'Choose the currency of each price.';
@@ -515,16 +526,35 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       if (!seen.add(currency)) {
         return '$currency is listed twice. Use one row per currency.';
       }
-      for (final (amount, period) in [(q, 'quarterly'), (y, 'yearly')]) {
-        if (amount.isEmpty) continue;
-        final minor = RegExp(r'^[0-9]+(\.[0-9]{1,2})?$').hasMatch(amount)
-            ? toMinor(amount)
-            : null;
+      BigInt? minorOf(String amount) =>
+          RegExp(r'^[0-9]+(\.[0-9]{1,2})?$').hasMatch(amount)
+          ? toMinor(amount)
+          : null;
+      for (final (amount, founding, period) in [
+        (q, fq, 'quarterly'),
+        (y, fy, 'yearly'),
+      ]) {
+        if (amount.isEmpty) {
+          if (founding.isNotEmpty) {
+            return '$currency $period: enter the price before its founding '
+                'price.';
+          }
+          continue;
+        }
+        final minor = minorOf(amount);
         if (minor == null || minor <= BigInt.zero) {
           return '$currency $period: enter an amount above 0 with at most '
               'two decimals, for example 30.00.';
         }
         any = true;
+        if (founding.isEmpty) continue;
+        final foundingMinor = minorOf(founding);
+        if (foundingMinor == null ||
+            foundingMinor <= BigInt.zero ||
+            foundingMinor >= minor) {
+          return '$currency $period founding price: enter an amount above 0 '
+              'and below the price.';
+        }
       }
     }
     if (!any) {
@@ -561,22 +591,22 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
               currency: row.currency!,
               period: 'QUARTERLY',
               amount: row.quarterly.text.trim(),
+              foundingAmount: _orNull(row.foundingQuarterly.text),
             ).toJson(),
           if (row.yearly.text.trim().isNotEmpty)
             PlanPrice(
               currency: row.currency!,
               period: 'YEARLY',
               amount: row.yearly.text.trim(),
+              foundingAmount: _orNull(row.foundingYearly.text),
             ).toJson(),
         ],
       ],
     };
     final sort = _sort.text.trim();
     if (sort.isNotEmpty) body['sort_order'] = int.parse(sort);
-    final package = _package.text.trim().toUpperCase();
-    if (package.isNotEmpty || (_plan?.packageCode ?? '').isNotEmpty) {
-      body['package_code'] = package;
-    }
+    // The listing package code follows the package (API 0.63.0): it is
+    // never sent, so the API keeps or makes it.
     return body;
   }
 
@@ -627,7 +657,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         _saving = false;
         _plan = saved;
         _fill(saved);
-        _notice = done('The plan was saved.');
+        _notice = done('The package was saved.');
       });
     } on ApiFailure catch (f) {
       if (!mounted) return;
@@ -660,11 +690,11 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     final repo = PlansAdmin(adminApi(context));
     await showReasonDialog(
       context,
-      title: 'Retire this plan?',
+      title: 'Retire this package?',
       body:
           'It will no longer be offered, requested or renewed. Subscriptions '
-          'already taken run to their end. Plans are never deleted, and a '
-          'retired plan cannot be offered again.',
+          'already taken run to their end. Packages are never deleted, and '
+          'a retired package cannot be offered again.',
       confirmLabel: 'Yes, retire it',
       busyLabel: 'Retiring…',
       cancelLabel: 'Keep it',
@@ -689,12 +719,15 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _isNew ? 'New subscription plan' : 'Subscription plan';
+    final title = _isNew ? 'New pricing package' : 'Pricing package';
     if (_isNew && !_manage) {
       return AdminPageFrame(
         title: title,
         children: const [
-          RoleNoAccess(what: 'new plans', roles: AdminRoles.subscriptionManage),
+          RoleNoAccess(
+            what: 'new packages',
+            roles: AdminRoles.subscriptionManage,
+          ),
         ],
       );
     }
@@ -703,7 +736,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         title: title,
         children: const [
           RoleNoAccess(
-            what: 'the subscription plans',
+            what: 'the pricing packages',
             roles: AdminRoles.subscriptionRead,
           ),
         ],
@@ -713,12 +746,12 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
   }
 
   List<Widget> _content() {
-    if (_loading) return const [LoadingBlock('Loading the plan')];
+    if (_loading) return const [LoadingBlock('Loading the package')];
     if (_notFound) {
       return [
         EmptyBlock(
-          'We could not find that plan',
-          actionLabel: 'Back to the plans',
+          'We could not find that package',
+          actionLabel: 'Back to the packages',
           onAction: () => Navigator.of(context).maybePop(),
         ),
       ];
@@ -752,7 +785,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         child: Semantics(
           header: true,
           child: Text(
-            plan == null ? 'New plan' : plan.name,
+            plan == null ? 'New package' : plan.name,
             style: text.headlineSmall,
           ),
         ),
@@ -771,7 +804,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         const Padding(
           padding: EdgeInsets.only(bottom: Space.x3),
           child: Notice(
-            'This plan is retired.',
+            'This package is retired.',
             tone: Tone.info,
             detail:
                 'It is no longer offered, requested or renewed, and it cannot '
@@ -792,7 +825,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
           padding: EdgeInsets.only(bottom: Space.x3),
           child: Notice(
             'Read-only. Finance Administrators and Super Administrators '
-            'change plans.',
+            'change packages.',
             tone: Tone.info,
           ),
         ),
@@ -850,7 +883,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
   );
 
   Widget _mainCard(bool readOnly) => AdminSection(
-    title: 'The plan',
+    title: 'The package',
     children: [
       _text(
         field: 'name',
@@ -862,7 +895,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         field: 'description',
         controller: _description,
         label: 'Description',
-        hint: 'Shown to professionals choosing a plan.',
+        hint: 'Shown to agencies and professionals choosing a package.',
         maxLines: 6,
         readOnly: readOnly,
       ),
@@ -895,19 +928,36 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         keyboard: const TextInputType.numberWithOptions(signed: true),
         readOnly: readOnly,
       ),
-      _text(
-        field: 'package_code',
-        controller: _package,
-        label: 'Listing package code',
-        hint:
-            'The code of a listing package, for example BUSINESS. When a '
-            'subscription to this plan is paid, the subscriber gets that '
-            'package of their country for the paid period, if it is active '
-            'there. Leave it empty to grant none.',
-        caps: TextCapitalization.characters,
-        readOnly: readOnly,
-      ),
+      if ((_plan?.packageCode ?? '').isNotEmpty)
+        KeyedSubtree(
+          key: _anchors['package_code'],
+          child: MetaText(
+            'The live-listing limit is enforced as listing package '
+            '${_plan!.packageCode}, which follows this package '
+            'automatically.',
+            key: const Key('plan-package-code'),
+          ),
+        ),
+      if (_errors['package_code'] != null) _errorLine(_errors['package_code']!),
     ],
+  );
+
+  String? _orNull(String text) => text.trim().isEmpty ? null : text.trim();
+
+  Widget _amountField(
+    String key,
+    TextEditingController controller,
+    String label,
+    String hint,
+    bool readOnly,
+  ) => _gap(
+    TextField(
+      key: Key(key),
+      controller: controller,
+      enabled: !readOnly,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(labelText: label, hintText: hint),
+    ),
   );
 
   Widget _rolesCard(bool readOnly) {
@@ -918,7 +968,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         title: 'Offered to',
         children: [
           const MetaText(
-            'Only people whose role is approved can take the plan.',
+            'Only people whose role is approved can take the package.',
           ),
           const SizedBox(height: Space.x2),
           if (choices.isEmpty)
@@ -953,8 +1003,8 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       title: 'Limits',
       children: [
         const MetaText(
-          'Leave a limit empty to leave it out of the plan. Limits are shown '
-          'to subscribers but not enforced yet.',
+          'Leave a limit empty to leave it out of the package. The live-'
+          'listing limit is enforced; the others are shown to subscribers.',
         ),
         const SizedBox(height: Space.x3),
         for (final l in _limits) ...[
@@ -992,8 +1042,8 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       title: 'Benefits',
       children: [
         const MetaText(
-          'Short lines shown with the plan, up to 20. Empty lines are left '
-          'out.',
+          'Short lines shown with the package, up to 20. Empty lines are '
+          'left out.',
         ),
         const SizedBox(height: Space.x3),
         if (_benefits.isEmpty) _gap(const Text('No benefits listed.')),
@@ -1046,8 +1096,11 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       children: [
         const MetaText(
           'One row per currency. Quarterly is for 3 months, yearly for a '
-          'year. Either may be left empty, but the plan needs at least one '
-          "price. Professionals see the price in their country's currency.",
+          'year. Either may be left empty, but the package needs at least '
+          'one price. A country with no price in its own currency is '
+          'invoiced the US dollar price. A founding price is what the first '
+          'subscribers pay while the founding offer is on; it must be below '
+          'the price.',
         ),
         const SizedBox(height: Space.x3),
         for (final row in _prices) _priceRow(row, readOnly),
@@ -1095,29 +1148,33 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
               onChanged: (v) => setState(() => row.currency = v),
             ),
           ),
-          _gap(
-            TextField(
-              key: Key('plan-price-quarterly-${row.id}'),
-              controller: row.quarterly,
-              enabled: !readOnly,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Quarterly',
-                hintText: '30.00',
-              ),
-            ),
+          _amountField(
+            'plan-price-quarterly-${row.id}',
+            row.quarterly,
+            'Quarterly',
+            '249.00',
+            readOnly,
           ),
-          TextField(
-            key: Key('plan-price-yearly-${row.id}'),
-            controller: row.yearly,
-            enabled: !readOnly,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Yearly',
-              hintText: '100.00',
-            ),
+          _amountField(
+            'plan-price-founding-quarterly-${row.id}',
+            row.foundingQuarterly,
+            'Founding quarterly (optional)',
+            '199.00',
+            readOnly,
+          ),
+          _amountField(
+            'plan-price-yearly-${row.id}',
+            row.yearly,
+            'Yearly',
+            '949.00',
+            readOnly,
+          ),
+          _amountField(
+            'plan-price-founding-yearly-${row.id}',
+            row.foundingYearly,
+            'Founding yearly (optional)',
+            '759.00',
+            readOnly,
           ),
           if (!readOnly && _prices.length > 1)
             Align(
@@ -1147,7 +1204,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
           _saving
               ? 'Saving…'
               : plan == null
-              ? 'Create the plan'
+              ? 'Create the package'
               : 'Save changes',
         ),
       ),
@@ -1159,9 +1216,205 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       if (plan != null)
         DangerButton(
           key: const Key('plan-retire'),
-          label: 'Retire the plan',
+          label: 'Retire the package',
           onPressed: _saving ? null : _retire,
         ),
     ],
   );
+}
+
+/// The founding offer (API 0.63.0): whether founding prices are offered, to
+/// how many subscribers, and for how long a subscriber keeps the founding
+/// price. Everyone who reads the packages sees it; Super and Finance
+/// Administrators change it. The API counts the places.
+class FoundingOfferCard extends StatefulWidget {
+  const FoundingOfferCard({super.key, required this.canEdit});
+
+  final bool canEdit;
+
+  @override
+  State<FoundingOfferCard> createState() => _FoundingOfferCardState();
+}
+
+class _FoundingOfferCardState extends State<FoundingOfferCard> {
+  FoundingOffer? _offer;
+  Object? _error;
+  bool _started = false;
+  bool _enabled = false;
+  bool _saving = false;
+  final _places = TextEditingController();
+  final _months = TextEditingController();
+  Map<String, String> _errors = {};
+  Outcome? _notice;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _places.dispose();
+    _months.dispose();
+    super.dispose();
+  }
+
+  void _show(FoundingOffer offer) {
+    _offer = offer;
+    _enabled = offer.enabled;
+    _places.text = '${offer.places}';
+    _months.text = '${offer.lockMonths}';
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final offer = await PlansAdmin(adminApi(context)).founding();
+      if (!mounted) return;
+      setState(() => _show(offer));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _save() async {
+    final places = _places.text.trim();
+    final months = _months.text.trim();
+    final errors = <String, String>{};
+    final p = RegExp(r'^\d+$').hasMatch(places) ? int.tryParse(places) : null;
+    if (p == null || p > 100000) {
+      errors['places'] = 'Enter a whole number from 0 to 100,000.';
+    }
+    final m = RegExp(r'^\d+$').hasMatch(months) ? int.tryParse(months) : null;
+    if (m == null || m < 1 || m > 120) {
+      errors['lock_months'] = 'Enter a whole number of months from 1 to 120.';
+    }
+    setState(() {
+      _errors = errors;
+      _notice = null;
+    });
+    if (errors.isNotEmpty) return;
+    setState(() => _saving = true);
+    try {
+      final offer = await PlansAdmin(adminApi(context))
+          .setFounding(enabled: _enabled, places: p!, lockMonths: m!);
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _show(offer);
+        _notice = done('The founding offer is saved.');
+      });
+    } on ApiFailure catch (f) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        final fields = {
+          for (final k in const ['places', 'lock_months'])
+            if (f.fields[k] != null) k: f.fields[k]!,
+        };
+        _errors = fields;
+        _notice = fields.isEmpty
+            ? failed(
+                planActionMessage(f),
+                detail: f.traceId == null ? null : 'Reference: ${f.traceId}',
+              )
+            : null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final offer = _offer;
+    final readOnly = !widget.canEdit;
+    final notice = _notice;
+    return AdminSection(
+      key: const Key('founding-offer'),
+      title: 'Founding offer',
+      children: [
+        if (offer != null)
+          Text(offer.summary, key: const Key('founding-summary')),
+        const MetaText(
+          "The first subscribers pay each package's founding price and keep "
+          "it for a set time. Set a package's founding price beside its "
+          'price, on the package itself.',
+        ),
+        const SizedBox(height: Space.x2),
+        if (_error != null)
+          LoadError(_error!, onRetry: _load)
+        else if (offer == null)
+          const LoadingBlock('Loading the founding offer')
+        else ...[
+          CheckboxListTile(
+            key: const Key('founding-enabled'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _enabled,
+            title: const Text('Offer founding prices'),
+            subtitle: const Text(
+              'While this is on and places remain, a new subscriber is '
+              'invoiced the founding price of the package they choose.',
+            ),
+            onChanged: readOnly
+                ? null
+                : (v) => setState(() => _enabled = v ?? false),
+          ),
+          const SizedBox(height: Space.x2),
+          TextField(
+            key: const Key('founding-places'),
+            controller: _places,
+            enabled: !readOnly,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Places',
+              helperText: 'How many subscribers get the founding price.',
+              helperMaxLines: 3,
+              errorText: _errors['places'],
+              errorMaxLines: 3,
+            ),
+          ),
+          const SizedBox(height: Space.x3),
+          TextField(
+            key: const Key('founding-months'),
+            controller: _months,
+            enabled: !readOnly,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Kept for (months)',
+              helperText:
+                  'From the first payment. Renewals in that time stay at the '
+                  'founding price.',
+              helperMaxLines: 3,
+              errorText: _errors['lock_months'],
+              errorMaxLines: 3,
+            ),
+          ),
+          if (notice != null) ...[
+            const SizedBox(height: Space.x3),
+            Notice(
+              notice.message,
+              tone: notice.tone,
+              detail: notice.detail,
+              key: const Key('founding-notice'),
+            ),
+          ],
+          if (!readOnly) ...[
+            const SizedBox(height: Space.x3),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                key: const Key('founding-save'),
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Saving…' : 'Save the founding offer'),
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
 }

@@ -92,21 +92,21 @@ class _AdminPackagesScreenState extends State<AdminPackagesScreen> {
   Widget build(BuildContext context) {
     if (!adminMay(context, AdminRoles.package)) {
       return const AdminPageFrame(
-        title: 'Listing packages',
+        title: 'Package overrides',
         children: [RoleNoAccess(what: _what, roles: AdminRoles.package)],
       );
     }
     final data = _data;
     return AdminPageFrame(
-      title: 'Listing packages',
+      title: 'Package overrides',
       onRefresh: _load,
       children: [
         const AdminIntro(
-          'Listing packages',
-          'How many listings an organisation or a direct owner may have live '
-              'at once, per country, with the prices per billing term. The '
-              'default package applies to every account without one of its '
-              'own.',
+          'Package overrides',
+          'The listing packages that enforce how many listings an account '
+              'may have live at once, per country. Those made from a pricing '
+              'package follow it and are changed there. Here you give one '
+              'account a different package from the one it pays for.',
         ),
         if (data?.markets != null)
           Padding(
@@ -241,7 +241,7 @@ class _AdminPackagesScreenState extends State<AdminPackagesScreen> {
       lines: [
         MetaText(p.code),
         Text(
-          '${plural(p.listingLimit, 'active listing')} · '
+          '${packageLimitText(p.listingLimit, unlimited: p.unlimited)} · '
           '${plural(p.currentAssignments, 'account assigned', 'accounts assigned')}',
         ),
         Text(
@@ -1339,7 +1339,7 @@ class _AdminAccountPackageScreenState extends State<AdminAccountPackageScreen> {
       for (final p in sorted)
         SelectOption(
           p.id,
-          '${p.name} (${plural(p.listingLimit, 'listing')}'
+          '${p.name} (${p.unlimited ? 'no limit' : plural(p.listingLimit, 'listing')}'
           '${p.isDefault ? ', default' : ''})',
           group: p.market.name,
           keywords: p.code,
@@ -1505,8 +1505,11 @@ class _UsageCard extends StatelessWidget {
           const SizedBox(height: Space.x2),
           if (!u.limited || limit == null)
             Text(
-              '${plural(u.used, 'active listing')}, no limit. No listing '
-              'limit applies in this country.',
+              u.package?.unlimited ?? false
+                  ? '${plural(u.used, 'active listing')}, no limit. The '
+                        '$name package has no listing limit.'
+                  : '${plural(u.used, 'active listing')}, no limit. No '
+                        'listing limit applies in this country.',
             )
           else ...[
             Semantics(
@@ -1550,7 +1553,7 @@ class _UsageCard extends StatelessWidget {
             MetaText(
               'From ${formatUtcDay(scheduled.startsOn)}: '
               '${scheduled.package?.name ?? ''} '
-              '(${plural(scheduled.package?.listingLimit ?? 0, 'active listing')}).',
+              '(${packageLimitText(scheduled.package?.listingLimit ?? 0, unlimited: scheduled.package?.unlimited ?? false)}).',
             ),
           ],
           if (assignment != null || scheduled != null) ...[

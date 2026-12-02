@@ -264,7 +264,7 @@ void main() {
               'ends_at': '2027-03-01',
             },
           ),
-          subJson(id: 's-2', status: 'ACTIVE'),
+          subJson(id: 's-2', status: 'ACTIVE', extra: {'founding': true}),
         ]),
         'GET /v1/admin/subscription-plans': (_) => {
           'plans': [
@@ -284,6 +284,7 @@ void main() {
       expect(find.text('2 subscriptions'), findsOneWidget);
       expect(find.byKey(const Key('subscription-s-1')), findsOneWidget);
       expect(find.text('Refund due'), findsOneWidget);
+      expect(find.text('Founding price'), findsOneWidget);
       expect(find.text('Tariro Moyo (person)'), findsNWidgets(2));
       expect(
         find.text('Agent Pro · Quarterly · USD 1,030.00 · Zimbabwe'),
@@ -456,6 +457,7 @@ void main() {
             'cancel_reason': 'Left the trade',
             'cancelled_by': 'ADMIN',
             'refund_due': true,
+            'founding': true,
             'refund_note': 'Pay back half',
             'payment': {
               'reference': 'BANK-1',
@@ -506,6 +508,7 @@ void main() {
       );
       expect(find.text('Paid early'), findsOneWidget);
       expect(find.byKey(const Key('online-payments')), findsNothing);
+      expect(find.textContaining('(founding price)'), findsOneWidget);
       expect(find.text('active listings (no limit)'), findsOneWidget);
       expect(
         find.text('The limit is shown only. It is not enforced yet.'),

@@ -1126,6 +1126,61 @@ void main() {
       );
     });
 
+    testWidgets('approval refused: no pricing package; an unlimited one', (
+      tester,
+    ) async {
+      final test = await pumpDetail(
+        tester,
+        {
+          'POST /v1/admin/listings/$_id/approve': (_) => jsonResponse(409, {
+            'error': {
+              'code': 'LISTING_PACKAGE_REQUIRED',
+              'message': 'No package',
+              'details': {
+                'market_code': 'ZW',
+                'account': {
+                  'kind': 'ORGANISATION',
+                  'id': 'org-1',
+                  'name': 'Sunrise Realty',
+                },
+              },
+            },
+          }),
+        },
+        listing: {
+          ...listingJson(),
+          'package_usage': {
+            'market': {'code': 'ZW', 'name': 'Zimbabwe'},
+            'basis': 'ASSIGNED',
+            'package': {
+              'id': 'p-u',
+              'code': 'UNLIMITED',
+              'name': 'Unlimited',
+              'unlimited': true,
+            },
+            'limit': null,
+            'used': 30,
+          },
+        },
+      );
+      expect(
+        find.text(
+          '30 active listings. The Unlimited package has no listing limit.',
+        ),
+        findsOneWidget,
+      );
+      await tapShown(tester, find.byKey(const Key('decide-approve')));
+      await tapShown(tester, find.byKey(const Key('dialog-confirm')));
+      expect(
+        find.textContaining(
+          'Sunrise Realty has no pricing package in force, so this listing '
+          'cannot be approved now.',
+        ),
+        findsOneWidget,
+      );
+      expect(sent(test, 'GET', '/v1/admin/listings/$_id'), hasLength(2));
+    });
+
     testWidgets('a public cover photo is shown', (tester) async {
       await pumpDetail(
         tester,

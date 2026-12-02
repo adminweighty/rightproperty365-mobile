@@ -215,6 +215,7 @@ class Subscription {
     this.createdAt = '',
     this.updatedAt = '',
     this.onlinePaymentAvailable = false,
+    this.founding = false,
   });
 
   factory Subscription.fromJson(Map<String, dynamic> j) {
@@ -251,6 +252,7 @@ class Subscription {
       createdAt: _s(j['created_at']),
       updatedAt: _s(j['updated_at']),
       onlinePaymentAvailable: j['online_payment_available'] == true,
+      founding: j['founding'] == true,
     );
   }
 
@@ -258,6 +260,9 @@ class Subscription {
   final String invoiceNumber;
   final String planId;
   final String planName;
+
+  /// Invoiced at the founding price (API 0.63.0).
+  final bool founding;
   final String period;
   final String status;
   final Subscriber subscriber;

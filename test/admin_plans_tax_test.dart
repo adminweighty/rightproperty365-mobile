@@ -61,6 +61,14 @@ Map<String, dynamic> planJson({
   'retired_at': status == 'RETIRED' ? '2026-03-01T08:00:00Z' : null,
 };
 
+Map<String, dynamic> foundingJson({bool enabled = true, int taken = 3}) => {
+  'enabled': enabled,
+  'places': 100,
+  'places_left': 100 - taken,
+  'taken': taken,
+  'lock_months': 12,
+};
+
 Map<String, dynamic> plansJson({List<Object>? plans}) => {
   'plans':
       plans ??
@@ -184,14 +192,10 @@ void main() {
         'USD 30.00 quarterly · USD 100.00 yearly · ZAR 1,030.00 quarterly',
       );
       expect(planPricesText(const []), 'No prices');
-      expect(
-        planLimitText(plan),
-        'Active listings: Unlimited · '
-        'Listing package: BUSINESS',
-      );
+      expect(planLimitText(plan), 'Live listings: Unlimited');
       expect(
         planLimitText(SubscriptionPlan.fromJson(const {'id': 'x'})),
-        'Active listings: Not set',
+        'Live listings: Not set',
       );
       expect(
         planLimitText(
@@ -201,7 +205,7 @@ void main() {
             ],
           }),
         ),
-        'Active listings: 40',
+        'Live listings: 40',
       );
       expect(planStatusLabel('RETIRED'), 'Retired');
       expect(planStatusLabel('ACTIVE'), 'Offered');
@@ -254,6 +258,7 @@ void main() {
     ) async {
       final test = await adminSignedIn({
         'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/founding-offer': (_) => foundingJson(),
         'GET /v1/reference': (_) => reference,
         'GET /v1/countries': (_) => countries,
         'GET /v1/admin/subscription-plans/p-1': (_) => {'plan': planJson()},
@@ -265,10 +270,7 @@ void main() {
       expect(find.text('For Estate Agent'), findsWidgets);
       expect(find.text('For an organisation'), findsOneWidget);
       expect(find.text('No prices'), findsOneWidget);
-      expect(
-        find.text('Active listings: Unlimited · Listing package: BUSINESS'),
-        findsOneWidget,
-      );
+      expect(find.text('Live listings: Unlimited'), findsNWidgets(2));
       expect(
         find.descendant(
           of: find.byKey(const Key('plan-open-p-1')),
@@ -304,14 +306,17 @@ void main() {
 
     testWidgets('empty, with a create button for managers', (tester) async {
       final test = await adminSignedIn(
-        {'GET /v1/admin/subscription-plans': (_) => plansJson(plans: [])},
+        {
+          'GET /v1/admin/subscription-plans': (_) => plansJson(plans: []),
+          'GET /v1/admin/founding-offer': (_) => foundingJson(),
+        },
         roles: ['FINANCE_ADMIN'],
       );
       await pumpTall(tester, test, const AdminPlansScreen());
-      expect(find.text('No plans here'), findsOneWidget);
-      expect(find.text('Create a plan'), findsOneWidget);
-      await tapShown(tester, find.text('Create a plan'));
-      expect(find.text('New plan'), findsWidgets);
+      expect(find.text('No packages here'), findsOneWidget);
+      expect(find.text('Create a package'), findsOneWidget);
+      await tapShown(tester, find.text('Create a package'));
+      expect(find.text('New package'), findsWidgets);
     });
 
     testWidgets('a failed load can be tried again', (tester) async {
@@ -319,6 +324,7 @@ void main() {
       final test = await adminSignedIn({
         'GET /v1/admin/subscription-plans': (_) =>
             ++calls == 1 ? failure(500, 'BOOM') : plansJson(),
+        'GET /v1/admin/founding-offer': (_) => foundingJson(),
       });
       await pumpTall(tester, test, const AdminPlansScreen());
       expect(find.text('API says BOOM'), findsOneWidget);
@@ -328,11 +334,15 @@ void main() {
 
     testWidgets('support reads only; others see no access', (tester) async {
       final test = await adminSignedIn(
-        {'GET /v1/admin/subscription-plans': (_) => plansJson()},
+        {
+          'GET /v1/admin/subscription-plans': (_) => plansJson(),
+          'GET /v1/admin/founding-offer': (_) => foundingJson(),
+        },
         roles: ['SUPPORT'],
       );
       await pumpTall(tester, test, const AdminPlansScreen());
       expect(find.byKey(const Key('new-plan')), findsNothing);
+      expect(find.byKey(const Key('founding-save')), findsNothing);
       expect(
         find.descendant(
           of: find.byKey(const Key('plan-open-p-1')),
@@ -348,12 +358,12 @@ void main() {
       final test = await adminSignedIn(const {}, roles: ['MODERATOR']);
       await pumpTall(tester, test, const AdminPlansScreen());
       expect(
-        find.text('You do not have access to the subscription plans'),
+        find.text('You do not have access to the pricing packages'),
         findsOneWidget,
       );
       await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
       expect(
-        find.text('You do not have access to the subscription plans'),
+        find.text('You do not have access to the pricing packages'),
         findsOneWidget,
       );
     });
@@ -361,6 +371,7 @@ void main() {
     testWidgets('fits at 200% text', (tester) async {
       final test = await adminSignedIn({
         'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/founding-offer': (_) => foundingJson(),
         'GET /v1/admin/subscription-plans/p-1': (_) => {'plan': planJson()},
       });
       await pumpTall(tester, test, const AdminPlansScreen(), textScale: 2);
@@ -380,6 +391,7 @@ void main() {
       final test = await adminSignedIn(
         {
           'GET /v1/admin/subscription-plans': (_) => plansJson(),
+          'GET /v1/admin/founding-offer': (_) => foundingJson(),
           'GET /v1/reference': (_) => reference,
           'GET /v1/countries': (_) => countries,
           'POST /v1/admin/subscription-plans': (_) => {
@@ -393,12 +405,12 @@ void main() {
       );
       await pumpTall(tester, test, const AdminPlansScreen());
       await tapShown(tester, find.byKey(const Key('new-plan')));
-      expect(find.text('New plan'), findsWidgets);
+      expect(find.text('New package'), findsWidgets);
 
       await tapShown(tester, find.byKey(const Key('plan-save')));
-      expect(find.text("Enter the plan's name."), findsOneWidget);
+      expect(find.text("Enter the package's name."), findsOneWidget);
       expect(
-        find.text('Choose at least one role the plan is offered to.'),
+        find.text('Choose at least one role the package is offered to.'),
         findsOneWidget,
       );
       expect(
@@ -421,7 +433,6 @@ void main() {
         'd' * 2001,
       );
       await enter(tester, find.byKey(const Key('plan-sort_order')), '1.5');
-      await enter(tester, find.byKey(const Key('plan-package_code')), 'b');
       await enter(
         tester,
         find.byKey(const Key('plan-limit-MAX_ACTIVE_LISTINGS')),
@@ -433,10 +444,6 @@ void main() {
       expect(find.text('Use 2000 characters or fewer.'), findsOneWidget);
       expect(
         find.text('Enter a whole number, or leave it empty.'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Use 2 to 32 capital letters'),
         findsOneWidget,
       );
       expect(
@@ -495,7 +502,6 @@ void main() {
       await enter(tester, find.byKey(const Key('plan-name')), ' Starter ');
       await enter(tester, find.byKey(const Key('plan-description')), '');
       await enter(tester, find.byKey(const Key('plan-sort_order')), '-3');
-      await enter(tester, find.byKey(const Key('plan-package_code')), 'pro_1');
       await enter(
         tester,
         find.byKey(const Key('plan-limit-MAX_ACTIVE_LISTINGS')),
@@ -536,10 +542,9 @@ void main() {
           {'currency_code': 'ZAR', 'period': 'YEARLY', 'amount': '100'},
         ],
         'sort_order': -3,
-        'package_code': 'PRO_1',
       });
       expect(
-        find.text('The plan was created. It is offered at once.'),
+        find.text('The package was created. It is offered at once.'),
         findsOneWidget,
       );
       expect(find.text('Starter'), findsWidgets);
@@ -554,7 +559,9 @@ void main() {
       );
     });
 
-    testWidgets('saves changes and clears the package code', (tester) async {
+    testWidgets('saves changes and never sends the package code', (
+      tester,
+    ) async {
       var answer = 0;
       final test = await adminSignedIn({
         'GET /v1/admin/subscription-plans': (_) => plansJson(),
@@ -578,7 +585,8 @@ void main() {
       expect(find.text('AGENT'), findsNothing);
 
       await enter(tester, find.byKey(const Key('plan-name')), 'Agent Max');
-      await enter(tester, find.byKey(const Key('plan-package_code')), '');
+      expect(find.byKey(const Key('plan-package-code')), findsOneWidget);
+      expect(find.textContaining('listing package BUSINESS'), findsOneWidget);
       await tapShown(tester, find.byKey(const Key('plan-save')));
       expect(find.text('Name must be unique.'), findsOneWidget);
       expect(find.text('Too big.'), findsOneWidget);
@@ -599,7 +607,7 @@ void main() {
       ).last;
       final body = bodyOf(patch);
       expect(body['name'], 'Agent Max');
-      expect(body['package_code'], '');
+      expect(body.containsKey('package_code'), isFalse);
       expect(body['sort_order'], 2);
       expect(body['features'], [
         {'code': 'MAX_ACTIVE_LISTINGS', 'limit': null},
@@ -610,7 +618,7 @@ void main() {
         {'currency_code': 'USD', 'period': 'YEARLY', 'amount': '100.00'},
         {'currency_code': 'ZAR', 'period': 'QUARTERLY', 'amount': '1030.00'},
       ]);
-      expect(find.text('The plan was saved.'), findsOneWidget);
+      expect(find.text('The package was saved.'), findsOneWidget);
     });
 
     testWidgets('retires a plan', (tester) async {
@@ -627,7 +635,7 @@ void main() {
       });
       await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
       await tapShown(tester, find.byKey(const Key('plan-retire')));
-      expect(find.text('Retire this plan?'), findsOneWidget);
+      expect(find.text('Retire this package?'), findsOneWidget);
       await tapShown(tester, find.byKey(const Key('dialog-confirm')));
       expect(
         find.text(
@@ -637,12 +645,12 @@ void main() {
         findsOneWidget,
       );
       await tapShown(tester, find.byKey(const Key('dialog-confirm')));
-      expect(find.text('Retire this plan?'), findsNothing);
-      expect(find.text('This plan is retired.'), findsNothing);
+      expect(find.text('Retire this package?'), findsNothing);
+      expect(find.text('This package is retired.'), findsNothing);
 
       await tapShown(tester, find.byKey(const Key('plan-retire')));
       await tapShown(tester, find.text('Yes, retire it'));
-      expect(find.text('This plan is retired.'), findsOneWidget);
+      expect(find.text('This package is retired.'), findsOneWidget);
       expect(find.byKey(const Key('plan-save')), findsNothing);
       expect(find.text('Retired'), findsOneWidget);
     });
@@ -664,7 +672,7 @@ void main() {
       expect(
         find.text(
           'Read-only. Finance Administrators and Super Administrators change '
-          'plans.',
+          'packages.',
         ),
         findsOneWidget,
       );
@@ -676,7 +684,10 @@ void main() {
       );
 
       await pumpTall(tester, test, const AdminPlanScreen());
-      expect(find.text('You do not have access to new plans'), findsOneWidget);
+      expect(
+        find.text('You do not have access to new packages'),
+        findsOneWidget,
+      );
 
       final admin = await adminSignedIn({
         'GET /v1/admin/subscription-plans': (_) => plansJson(),
@@ -685,7 +696,7 @@ void main() {
         },
       });
       await pumpTall(tester, admin, const AdminPlanScreen(id: 'p-2'));
-      expect(find.text('This plan is retired.'), findsOneWidget);
+      expect(find.text('This package is retired.'), findsOneWidget);
       expect(find.byKey(const Key('plan-retire')), findsNothing);
     });
 
@@ -702,8 +713,8 @@ void main() {
         'GET /v1/reference': (_) => failure(500, 'DOWN'),
       });
       await pumpTall(tester, test, const AdminPlanScreen(id: 'nope'));
-      expect(find.text('We could not find that plan'), findsOneWidget);
-      expect(find.text('Back to the plans'), findsOneWidget);
+      expect(find.text('We could not find that package'), findsOneWidget);
+      expect(find.text('Back to the packages'), findsOneWidget);
 
       await pumpTall(tester, test, const AdminPlanScreen(id: 'p-3'));
       expect(find.text('API says BOOM'), findsOneWidget);
@@ -720,6 +731,8 @@ void main() {
       expect(find.text('No benefits listed.'), findsOneWidget);
     });
   });
+
+  pricingPackageTests();
 
   group('tax rule data', () {
     test('reads a rule, and one with fields missing', () {
@@ -1082,6 +1095,183 @@ void main() {
         textScale: 2,
       );
       expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+/// Founding prices and the founding offer (API 0.63.0).
+void pricingPackageTests() {
+  Map<String, dynamic> foundingPlan() => planJson(
+    prices: const [
+      {
+        'currency_code': 'USD',
+        'period': 'QUARTERLY',
+        'amount': '249.00',
+        'founding_amount': '199.00',
+      },
+      {'currency_code': 'USD', 'period': 'YEARLY', 'amount': '949.00'},
+    ],
+  );
+
+  group('pricing package data', () {
+    test('founding prices, text and the offer', () {
+      final plan = SubscriptionPlan.fromJson(foundingPlan());
+      expect(plan.prices.first.foundingAmount, '199.00');
+      expect(plan.prices.last.foundingAmount, isNull);
+      expect(plan.prices.first.toJson()['founding_amount'], '199.00');
+      expect(plan.prices.last.toJson().containsKey('founding_amount'), isFalse);
+      expect(
+        PlanPrice.fromJson(const {'founding_amount': ''}).foundingAmount,
+        isNull,
+      );
+      expect(planFoundingText(plan.prices), 'Founding USD 199.00 quarterly');
+      expect(
+        planLimitText(plan),
+        'Live listings: Unlimited · Founding USD 199.00 quarterly',
+      );
+
+      final on = FoundingOffer.fromJson(foundingJson());
+      expect(on.summary, '3 of 100 places taken, 97 left');
+      expect(on.lockMonths, 12);
+      final off = FoundingOffer.fromJson({
+        'offer': foundingJson(enabled: false),
+      });
+      expect(off.summary, '3 of 100 places taken, offer is off');
+      expect(FoundingOffer.fromJson(const {}).places, 0);
+    });
+  });
+
+  group('the founding offer', () {
+    testWidgets('shows the places and saves a change', (tester) async {
+      var answer = 0;
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) =>
+            plansJson(plans: [foundingPlan()]),
+        'GET /v1/admin/founding-offer': (_) => foundingJson(),
+        'PUT /v1/admin/founding-offer': (_) => switch (++answer) {
+          1 => failure(
+            422,
+            'VALIDATION_FAILED',
+            fields: {'places': 'Too many.'},
+          ),
+          2 => failure(500, 'BOOM'),
+          _ => foundingJson(enabled: false),
+        },
+      });
+      await pumpTall(tester, test, const AdminPlansScreen());
+      expect(find.text('Pricing packages'), findsWidgets);
+      expect(find.text('3 of 100 places taken, 97 left'), findsOneWidget);
+      expect(
+        find.text('Live listings: Unlimited · Founding USD 199.00 quarterly'),
+        findsOneWidget,
+      );
+
+      await enter(tester, find.byKey(const Key('founding-places')), 'x');
+      await enter(tester, find.byKey(const Key('founding-months')), '0');
+      await tapShown(tester, find.byKey(const Key('founding-save')));
+      expect(find.text('Enter a whole number from 0 to 100,000.'), findsOne);
+      expect(
+        find.text('Enter a whole number of months from 1 to 120.'),
+        findsOne,
+      );
+      expect(sent(test, 'PUT', '/v1/admin/founding-offer'), isEmpty);
+
+      await enter(tester, find.byKey(const Key('founding-places')), '50');
+      await enter(tester, find.byKey(const Key('founding-months')), '6');
+      await tapShown(tester, find.byKey(const Key('founding-enabled')));
+      await tapShown(tester, find.byKey(const Key('founding-save')));
+      expect(find.text('Too many.'), findsOneWidget);
+
+      await tapShown(tester, find.byKey(const Key('founding-save')));
+      expect(find.text('API says BOOM'), findsOneWidget);
+
+      await tapShown(tester, find.byKey(const Key('founding-save')));
+      expect(bodyOf(sent(test, 'PUT', '/v1/admin/founding-offer').last), {
+        'enabled': false,
+        'places': 50,
+        'lock_months': 6,
+      });
+      expect(find.text('The founding offer is saved.'), findsOneWidget);
+      expect(find.text('3 of 100 places taken, offer is off'), findsOneWidget);
+    });
+
+    testWidgets('a failed load can be tried again', (tester) async {
+      var calls = 0;
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/founding-offer': (_) =>
+            ++calls == 1 ? failure(500, 'DOWN') : foundingJson(),
+      });
+      await pumpTall(tester, test, const AdminPlansScreen());
+      expect(find.text('API says DOWN'), findsOneWidget);
+      await tapShown(
+        tester,
+        find.descendant(
+          of: find.byKey(const Key('founding-offer')),
+          matching: find.byKey(const Key('admin-retry')),
+        ),
+      );
+      expect(find.text('3 of 100 places taken, 97 left'), findsOneWidget);
+    });
+  });
+
+  group('founding prices in the editor', () {
+    testWidgets('are filled, checked and sent', (tester) async {
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/subscription-plans/p-1': (_) => {'plan': foundingPlan()},
+        'PATCH /v1/admin/subscription-plans/p-1': (_) => {
+          'plan': foundingPlan(),
+        },
+      });
+      await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
+      expect(find.text('Pricing package'), findsWidgets);
+      final fq = byKeyPrefix('plan-price-founding-quarterly-').first;
+      final fy = byKeyPrefix('plan-price-founding-yearly-').first;
+      expect(tester.widget<TextField>(fq).controller!.text, '199.00');
+      expect(tester.widget<TextField>(fy).controller!.text, '');
+
+      await enter(tester, fq, '249.00');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        find.text(
+          'USD quarterly founding price: enter an amount above 0 and below '
+          'the price.',
+        ),
+        findsOneWidget,
+      );
+
+      await enter(tester, fq, '199.00');
+      await enter(tester, byKeyPrefix('plan-price-yearly-').first, '');
+      await enter(tester, fy, '700');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        find.text('USD yearly: enter the price before its founding price.'),
+        findsOneWidget,
+      );
+      expect(sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1'), isEmpty);
+
+      await enter(tester, byKeyPrefix('plan-price-yearly-').first, '949.00');
+      await enter(tester, fy, '759.00');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      final body = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').single,
+      );
+      expect(body['prices'], [
+        {
+          'currency_code': 'USD',
+          'period': 'QUARTERLY',
+          'amount': '249.00',
+          'founding_amount': '199.00',
+        },
+        {
+          'currency_code': 'USD',
+          'period': 'YEARLY',
+          'amount': '949.00',
+          'founding_amount': '759.00',
+        },
+      ]);
+      expect(find.text('The package was saved.'), findsOneWidget);
     });
   });
 }

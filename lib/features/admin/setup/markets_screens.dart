@@ -477,11 +477,13 @@ class _AdminMarketScreenState extends State<AdminMarketScreen> {
             ),
           const SizedBox(height: Space.x2),
           const Text(
-            'Set up its listing packages and legal documents while it is '
-            'planned: they accept planned countries.',
+            'Set up its legal documents while it is planned: they accept '
+            'planned countries. Pricing packages are the same in every '
+            'country; one account can be given a different package under '
+            'package overrides.',
           ),
           LinkText(
-            'Listing packages',
+            'Package overrides',
             key: const Key('market-packages'),
             onTap: () => pushAdmin<void>(context, const AdminPackagesScreen()),
           ),

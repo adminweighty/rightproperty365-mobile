@@ -100,6 +100,7 @@ Map<String, dynamic> usageJson({
   bool assigned = true,
   bool scheduled = false,
   String? grace,
+  bool unlimited = false,
 }) => {
   'market': market,
   'package': basis == 'NONE'
@@ -110,6 +111,7 @@ Map<String, dynamic> usageJson({
           'name': 'Starter',
           'listing_limit': limit ?? 0,
           'active': true,
+          'unlimited': unlimited,
         },
   'basis': basis,
   'assignment': assigned
@@ -964,6 +966,18 @@ void main() {
               used: 2,
               assigned: false,
             ),
+            usageJson(
+              market: const {
+                'code': 'MZ',
+                'name': 'Mozambique',
+                'currency': 'MZN',
+                'minor_unit': 2,
+              },
+              limit: null,
+              used: 4,
+              assigned: false,
+              unlimited: true,
+            ),
           ],
         ),
         'GET /v1/admin/packages': (_) => packagesJson(),
@@ -1028,6 +1042,13 @@ void main() {
       expect(
         find.text(
           '2 active listings, no limit. No listing limit applies in this country.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          '4 active listings, no limit. The Starter package has no listing '
+          'limit.',
         ),
         findsOneWidget,
       );

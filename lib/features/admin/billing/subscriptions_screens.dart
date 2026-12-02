@@ -140,7 +140,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         const SizedBox(height: Space.x3),
         SearchableSelectField<String>(
           key: const Key('subscription-plan'),
-          label: 'Plan',
+          label: 'Package',
           anyLabel: 'Any plan',
           value: _draftPlan,
           options: [
@@ -221,6 +221,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         ToneBadge(label, tone: tone),
         if (s.marketCode.isNotEmpty) ToneBadge(s.marketCode, tone: Tone.accent),
         if (s.refundDue) const ToneBadge('Refund due', tone: Tone.danger),
+        if (s.founding) const ToneBadge('Founding price', tone: Tone.primary),
       ],
       lines: [
         Text('${s.subscriber.name} ${kindText(s.subscriber.kind)}'),
@@ -725,7 +726,7 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
               : null,
         ),
         LabelValue(
-          'Plan',
+          'Package',
           s.planName,
           child: s.planId.isEmpty
               ? null
@@ -741,7 +742,10 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
               ? s.periodLabel
               : '${s.periodLabel} (${periodLengths[s.period]})',
         ),
-        LabelValue('Amount', s.amountText),
+        LabelValue(
+          'Amount',
+          s.founding ? '${s.amountText} (founding price)' : s.amountText,
+        ),
         LabelValue('Invoice reference', s.invoiceNumber),
         LabelValue(
           'Country and currency',

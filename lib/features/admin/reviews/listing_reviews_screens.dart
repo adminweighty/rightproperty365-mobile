@@ -9,7 +9,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/config.dart';
 import '../../../core/widgets/searchable_select.dart';
 import '../admin_links.dart';
-import '../billing/packages_data.dart' show assignmentDates;
+import '../billing/packages_data.dart' show assignmentDates, packageLimitText;
 import '../kit/admin_countries.dart';
 import '../kit/admin_format.dart';
 import '../kit/admin_widgets.dart';
@@ -399,6 +399,18 @@ class _AdminListingReviewScreenState extends State<AdminListingReviewScreen> {
         setState(
           () => _outcome = failed(
             quotaReachedReviewerMessage(
+              f.details,
+              advertiser: l.advertiserName,
+            ),
+          ),
+        );
+        unawaited(_load());
+        return null;
+      }
+      if (f.code == 'LISTING_PACKAGE_REQUIRED') {
+        setState(
+          () => _outcome = failed(
+            packageRequiredReviewerMessage(
               f.details,
               advertiser: l.advertiserName,
             ),
@@ -981,8 +993,11 @@ class _UsageMeter extends StatelessWidget {
         const SizedBox(height: Space.x2),
         if (!u.limited || limit == null)
           Text(
-            '${plural(u.used, 'active listing')}. No listing limit applies '
-            'in this country.',
+            u.package?.unlimited ?? false
+                ? '${plural(u.used, 'active listing')}. The $name package '
+                      'has no listing limit.'
+                : '${plural(u.used, 'active listing')}. No listing limit '
+                      'applies in this country.',
           )
         else ...[
           Semantics(
@@ -1011,7 +1026,7 @@ class _UsageMeter extends StatelessWidget {
           MetaText(
             'From ${formatUtcDay(scheduled.startsOn)}: '
             '${scheduled.package?.name ?? ''} '
-            '(${plural(scheduled.package?.listingLimit ?? 0, 'active listing')}).',
+            '(${packageLimitText(scheduled.package?.listingLimit ?? 0, unlimited: scheduled.package?.unlimited ?? false)}).',
           ),
       ],
     );

@@ -697,6 +697,23 @@ String quotaReachedReviewerMessage(
       'live listings is archived or expires, or when their package changes.';
 }
 
+/// A `LISTING_PACKAGE_REQUIRED` refusal (API 0.63.0), in words for a
+/// reviewer: the organisation has no pricing package in force.
+String packageRequiredReviewerMessage(
+  Map<String, dynamic> details, {
+  String? advertiser,
+}) {
+  final accountName = _str(_map(details['account'])['name'])?.trim();
+  final who = (accountName != null && accountName.isNotEmpty)
+      ? accountName
+      : (advertiser != null && advertiser.trim().isNotEmpty
+            ? advertiser.trim()
+            : 'The organisation');
+  return '$who has no pricing package in force, so this listing cannot be '
+      'approved now. It stays waiting for review. It can be approved once '
+      'they subscribe to a package and pay for it.';
+}
+
 /// The listing review API for administrators.
 class ListingReviewsAdmin {
   ListingReviewsAdmin(this._api);

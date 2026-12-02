@@ -899,7 +899,7 @@ void main() {
       await tapShown(tester, key('market-suspend'));
       expect(find.text('API says CONFLICT'), findsOneWidget);
       await tapShown(tester, key('market-packages'));
-      expect(find.text('Listing packages'), findsWidgets);
+      expect(find.text('Package overrides'), findsWidgets);
       await goBack(tester);
       await tapShown(tester, key('market-legal'));
       expect(find.byType(AdminLegalScreen), findsOneWidget);

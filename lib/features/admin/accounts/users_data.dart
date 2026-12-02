@@ -78,7 +78,7 @@ const auditActionLabels = {
 
 const auditTargetLabels = {
   'USER': 'Account',
-  'SUBSCRIPTION_PLAN': 'Plan',
+  'SUBSCRIPTION_PLAN': 'Pricing package',
   'SUBSCRIPTION': 'Subscription',
   'REFERENCE_ITEM': 'Reference row',
 };

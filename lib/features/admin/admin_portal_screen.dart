@@ -260,16 +260,17 @@ class AdminDrawer extends StatelessWidget {
                 ),
               ),
               for (final page in group.pages)
-                ListTile(
-                  key: Key('admin-nav-${page.id}'),
-                  leading: Icon(page.icon),
-                  title: Text(page.label),
-                  trailing: _websiteMark(page, color: c.subtle),
-                  onTap: () {
-                    Scaffold.of(context).closeDrawer();
-                    openAdminPage(context, page);
-                  },
-                ),
+                if (page.inMenu)
+                  ListTile(
+                    key: Key('admin-nav-${page.id}'),
+                    leading: Icon(page.icon),
+                    title: Text(page.label),
+                    trailing: _websiteMark(page, color: c.subtle),
+                    onTap: () {
+                      Scaffold.of(context).closeDrawer();
+                      openAdminPage(context, page);
+                    },
+                  ),
             ],
             const Divider(height: Space.x6),
             ListTile(

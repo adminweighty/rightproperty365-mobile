@@ -72,6 +72,7 @@ class PackageRef {
     required this.name,
     required this.listingLimit,
     required this.active,
+    this.unlimited = false,
   });
 
   factory PackageRef.fromJson(Map<String, dynamic>? json) {
@@ -82,6 +83,7 @@ class PackageRef {
       name: j['name'] as String? ?? '',
       listingLimit: (j['listing_limit'] as num?)?.toInt() ?? 0,
       active: j['active'] as bool? ?? false,
+      unlimited: j['unlimited'] == true,
     );
   }
 
@@ -90,7 +92,17 @@ class PackageRef {
   final String name;
   final int listingLimit;
   final bool active;
+
+  /// No listing limit (API 0.63.0); [listingLimit] means nothing then.
+  final bool unlimited;
 }
+
+/// "10 active listings", or "No listing limit" for an unlimited package.
+String packageLimitText(
+  int limit, {
+  bool unlimited = false,
+  String noun = 'active listing',
+}) => unlimited ? 'No listing limit' : plural(limit, noun);
 
 /// A listing package: how many listings an account may have live at once
 /// in one country, and its prices.
@@ -111,6 +123,8 @@ class ListingPackage {
     this.updatedAt = '',
     this.canEdit = false,
     this.canDelete = false,
+    this.unlimited = false,
+    this.planId,
   });
 
   factory ListingPackage.fromJson(Map<String, dynamic> j) {
@@ -134,6 +148,8 @@ class ListingPackage {
       updatedAt: j['updated_at'] as String? ?? '',
       canEdit: can['edit'] as bool? ?? false,
       canDelete: can['delete'] as bool? ?? false,
+      unlimited: j['unlimited'] == true,
+      planId: j['plan_id'] as String?,
     );
   }
 
@@ -152,6 +168,12 @@ class ListingPackage {
   final String updatedAt;
   final bool canEdit;
   final bool canDelete;
+
+  /// No listing limit (API 0.63.0).
+  final bool unlimited;
+
+  /// The pricing package this one mirrors, when it follows one.
+  final String? planId;
 
   /// The price for [term], if any.
   PackagePrice? priceFor(String term) {

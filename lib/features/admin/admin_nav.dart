@@ -98,7 +98,14 @@ bool hasAnyRole(User? user, List<String>? roles) =>
 
 /// One administrator page.
 class AdminPage {
-  const AdminPage(this.id, this.label, this.icon, this.webPath, [this.roles]);
+  const AdminPage(
+    this.id,
+    this.label,
+    this.icon,
+    this.webPath, [
+    this.roles,
+    this.inMenu = true,
+  ]);
 
   /// Stable, for keys (`admin-nav-$id`) and the app route `/admin/$id`.
   final String id;
@@ -110,6 +117,10 @@ class AdminPage {
 
   /// Null: every administrator.
   final List<String>? roles;
+
+  /// False: left out of the side menu, still listed under Tools (as on the
+  /// website's administration home).
+  final bool inMenu;
 }
 
 class AdminGroup {
@@ -209,17 +220,20 @@ const adminGroups = [
     ),
     AdminPage(
       'subscription-plans',
-      'Subscription plans',
+      'Pricing packages',
       Icons.workspace_premium_outlined,
       '/admin/subscription-plans',
       AdminRoles.subscriptionRead,
     ),
+    // Listing packages follow the pricing packages (API 0.63.0); this page
+    // only gives one account a different limit, so it is off the menu.
     AdminPage(
       'packages',
-      'Listing packages',
+      'Package overrides',
       Icons.inventory_2_outlined,
       '/admin/packages',
       AdminRoles.package,
+      false,
     ),
     AdminPage(
       'placements',

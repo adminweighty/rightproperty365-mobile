@@ -48,12 +48,18 @@ class PlanPrice {
     required this.currency,
     required this.period,
     required this.amount,
+    this.foundingAmount,
   });
 
   factory PlanPrice.fromJson(Map<String, dynamic> json) => PlanPrice(
     currency: json['currency_code'] as String? ?? '',
     period: json['period'] as String? ?? '',
     amount: '${json['amount'] ?? ''}',
+    foundingAmount: switch (json['founding_amount']) {
+      null => null,
+      final Object a when '$a'.isEmpty => null,
+      final Object a => '$a',
+    },
   );
 
   final String currency;
@@ -64,14 +70,56 @@ class PlanPrice {
   /// A decimal string, such as "30.00".
   final String amount;
 
+  /// The founding price beside [amount] (API 0.63.0), below it; null when
+  /// there is none.
+  final String? foundingAmount;
+
   Map<String, dynamic> toJson() => {
     'currency_code': currency,
     'period': period,
     'amount': amount,
+    'founding_amount': ?foundingAmount,
   };
 }
 
-/// A subscription plan professionals can take.
+/// The founding offer (API 0.63.0): the first [places] subscribers pay a
+/// package's founding price and keep it for [lockMonths].
+class FoundingOffer {
+  const FoundingOffer({
+    this.enabled = false,
+    this.places = 0,
+    this.placesLeft = 0,
+    this.taken = 0,
+    this.lockMonths = 12,
+  });
+
+  factory FoundingOffer.fromJson(Map<String, dynamic> json) {
+    final j = json['offer'] is Map<String, dynamic>
+        ? json['offer'] as Map<String, dynamic>
+        : json;
+    return FoundingOffer(
+      enabled: j['enabled'] == true,
+      places: (j['places'] as num?)?.toInt() ?? 0,
+      placesLeft: (j['places_left'] as num?)?.toInt() ?? 0,
+      taken: (j['taken'] as num?)?.toInt() ?? 0,
+      lockMonths: (j['lock_months'] as num?)?.toInt() ?? 12,
+    );
+  }
+
+  final bool enabled;
+  final int places;
+  final int placesLeft;
+  final int taken;
+  final int lockMonths;
+
+  /// "3 of 100 places taken, 97 left" (or ", offer is off").
+  String get summary =>
+      '$taken of $places places taken'
+      '${enabled ? ', $placesLeft left' : ', offer is off'}';
+}
+
+/// A pricing package (the subscription plan, API 0.63.0) professionals and
+/// organisations can take.
 class SubscriptionPlan {
   const SubscriptionPlan({
     required this.id,
@@ -135,7 +183,8 @@ class SubscriptionPlan {
   final String status;
   final int sortOrder;
 
-  /// The listing package granted when a subscription is paid.
+  /// The listing package that enforces the limit; it follows this package
+  /// (API 0.63.0) and is no longer typed by administrators.
   final String? packageCode;
   final String createdAt;
   final String updatedAt;
@@ -205,8 +254,17 @@ String planPricesText(List<PlanPrice> prices) {
   ].join(' · ');
 }
 
-/// "Active listings: Unlimited" (or a number, or "Not set"), with the
-/// listing package when there is one.
+/// "Founding USD 199.00 quarterly" for the prices that have a founding
+/// price, joined with " · "; empty when none has.
+String planFoundingText(List<PlanPrice> prices) => [
+  for (final p in prices)
+    if (p.foundingAmount != null)
+      'Founding ${moneyText(p.foundingAmount!, p.currency)} '
+          '${p.period == 'QUARTERLY' ? 'quarterly' : 'yearly'}',
+].join(' · ');
+
+/// "Live listings: Unlimited" (or a number, or "Not set"), with the
+/// founding prices when there are any.
 String planLimitText(SubscriptionPlan plan) {
   final f = plan.feature(activeListingsFeature);
   final limit = f == null
@@ -214,9 +272,8 @@ String planLimitText(SubscriptionPlan plan) {
       : f.limit == null
       ? 'Unlimited'
       : '${f.limit}';
-  final package = plan.packageCode;
-  return 'Active listings: $limit'
-      '${package != null && package.isNotEmpty ? ' · Listing package: $package' : ''}';
+  final founding = planFoundingText(plan.prices);
+  return 'Live listings: $limit${founding.isEmpty ? '' : ' · $founding'}';
 }
 
 /// What a plan error code means; anything else is the API's message.
@@ -341,6 +398,25 @@ class PlansAdmin {
       return const {};
     }
   }
+
+  static const _founding = '/v1/admin/founding-offer';
+
+  /// The founding offer (read like the plans).
+  Future<FoundingOffer> founding() async =>
+      FoundingOffer.fromJson((await _api.get(_founding)).body);
+
+  /// Changes the founding offer (SUPER_ADMIN and FINANCE_ADMIN).
+  Future<FoundingOffer> setFounding({
+    required bool enabled,
+    required int places,
+    required int lockMonths,
+  }) async => FoundingOffer.fromJson(
+    (await _api.putJson(_founding, {
+      'enabled': enabled,
+      'places': places,
+      'lock_months': lockMonths,
+    })).body,
+  );
 
   static SubscriptionPlan _plan(Map<String, dynamic> body) =>
       SubscriptionPlan.fromJson(
