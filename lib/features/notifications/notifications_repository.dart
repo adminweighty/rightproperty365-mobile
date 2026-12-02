@@ -90,7 +90,10 @@ class NotificationPreference {
   factory NotificationPreference.fromJson(Map<String, dynamic> json) =>
       NotificationPreference(
         type: json['type'] as String,
-        label: json['label'] as String? ?? json['type'] as String,
+        label: switch (json['label']) {
+          final String label when label.isNotEmpty => label,
+          _ => _labelFromType(json['type'] as String),
+        },
         essential: json['essential'] as bool? ?? false,
         essentialReason: json['essential_reason'] as String?,
         email: json['email'] as bool? ?? true,
@@ -102,12 +105,21 @@ class NotificationPreference {
       );
 
   final String type;
+
+  /// The API's name for the type; the app keeps no list of its own, so a
+  /// type added later (new listings, announcements) shows as it is sent.
   final String label;
   final bool essential;
   final String? essentialReason;
   final bool email;
   final bool push;
   final DateTime? changedAt;
+}
+
+/// "NEW_LISTING" as "New listing", for a type sent without a label.
+String _labelFromType(String type) {
+  final words = type.toLowerCase().replaceAll('_', ' ').trim();
+  return words.isEmpty ? type : words[0].toUpperCase() + words.substring(1);
 }
 
 class NotificationsRepository {

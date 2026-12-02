@@ -297,8 +297,9 @@ class MyListingsRepository {
         _ => response.body,
       });
 
-  /// Sends a listing that is not live for review; once approved it is live
-  /// again for a new period.
+  /// Relists a listing that is not live. The answer carries the status it
+  /// now has: `PENDING_REVIEW`, or `PUBLISHED` at once where the server
+  /// approves automatically (API 0.65.0). Never assume which.
   Future<ManagedListing> relist(String id) async =>
       _managed(await _api.postJson('${_path(id)}/relist', const {}));
 

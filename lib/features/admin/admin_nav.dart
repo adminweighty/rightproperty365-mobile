@@ -37,6 +37,9 @@ abstract final class AdminRoles {
     PlatformRole.superAdmin,
     PlatformRole.platformAdmin,
   ];
+
+  /// Announcements to everybody on the app (API 0.65.0).
+  static const broadcast = userManage;
   static const signingOversight = [
     PlatformRole.superAdmin,
     PlatformRole.support,
@@ -180,6 +183,13 @@ const adminGroups = [
       Icons.person_search_outlined,
       '/admin/users',
       AdminRoles.userRead,
+    ),
+    AdminPage(
+      'notifications',
+      'App notifications',
+      Icons.campaign_outlined,
+      '/admin/notifications',
+      AdminRoles.broadcast,
     ),
     AdminPage(
       'leases',

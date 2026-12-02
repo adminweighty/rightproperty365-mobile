@@ -31,22 +31,36 @@ class PushMessage {
     this.notificationId,
   });
 
-  factory PushMessage.fromRemote(RemoteMessage message) {
+  factory PushMessage.fromRemote(RemoteMessage message) =>
+      PushMessage.fromRemoteData(
+        title: message.notification?.title,
+        body: message.notification?.body,
+        data: message.data,
+      );
+
+  /// From the push's text and its `data` (`type`, `link`,
+  /// `notification_id`); an empty value counts as not sent.
+  factory PushMessage.fromRemoteData({
+    String? title,
+    String? body,
+    Map<String, dynamic> data = const {},
+  }) {
     String? text(Object? value) =>
         value is String && value.isNotEmpty ? value : null;
     return PushMessage(
-      title: message.notification?.title,
-      body: message.notification?.body,
-      type: text(message.data['type']),
-      link: text(message.data['link']),
-      notificationId: text(message.data['notification_id']),
+      title: title,
+      body: body,
+      type: text(data['type']),
+      link: text(data['link']),
+      notificationId: text(data['notification_id']),
     );
   }
 
   final String? title;
   final String? body;
 
-  /// For example `NEW_LEAD`, or `SUMMARY` for a collapsed burst.
+  /// For example `NEW_LEAD`, `NEW_LISTING` or `ANNOUNCEMENT` (API 0.65.0),
+  /// or `SUMMARY` for a collapsed burst.
   final String? type;
 
   /// A relative website path such as `/agent/requests/{id}`.

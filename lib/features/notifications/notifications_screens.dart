@@ -18,6 +18,24 @@ import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
 
+/// The picture for a notification type. The API adds types over time (new
+/// listings and announcements in 0.65.0), so one this build has not heard of
+/// gets the bell, never nothing.
+IconData notificationIcon(String type) => switch (type) {
+  'NEW_LISTING' => Icons.home_work_outlined,
+  'ANNOUNCEMENT' => Icons.campaign_outlined,
+  'NEW_LEAD' || 'NEW_ENQUIRY' => Icons.mark_email_unread_outlined,
+  'LISTING_REVIEWED' => Icons.fact_check_outlined,
+  'TEAM_INVITATION' => Icons.group_add_outlined,
+  'ACCOUNT' => Icons.person_outline,
+  'SECURITY' => Icons.shield_outlined,
+  _ when type.startsWith('APPOINTMENT_') => Icons.event_outlined,
+  _ when type.startsWith('APPLICATION_') => Icons.assignment_outlined,
+  _ when type.startsWith('VENUE_BOOKING_') => Icons.meeting_room_outlined,
+  _ when type.startsWith('SUBSCRIPTION_') => Icons.receipt_long_outlined,
+  _ => Icons.notifications_outlined,
+};
+
 /// The in-app notification centre: everything the API recorded for the
 /// account, newest first, whether or not a push ever arrived.
 class NotificationsScreen extends StatefulWidget {
@@ -185,8 +203,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ? 'Nothing unread'
                         : 'No notifications yet',
                     body:
-                        'New enquiries, viewings, applications and bookings '
-                        'appear here.',
+                        'New enquiries, viewings, applications, bookings, '
+                        'new listings and announcements appear here.',
                   )
                 else ...[
                   for (final item in _items)
@@ -207,7 +225,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ],
                 const SizedBox(height: Space.x4),
                 Text(
-                  'A notification shows only a reference and an area, never '
+                  'A notification about an enquiry, viewing, application '
+                  'or booking shows only a reference and an area, never '
                   'anyone\'s contact details or message.',
                   style: text.bodySmall,
                 ),
@@ -241,11 +260,12 @@ class _NotificationCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: Space.x1),
+            // The kind of notification; the dot on the right says unread.
+            ExcludeSemantics(
               child: Icon(
-                item.unread ? Icons.circle : Icons.check_circle_outline,
-                size: item.unread ? 12 : 18,
+                notificationIcon(item.type),
+                key: Key('notification-icon-${item.id}'),
+                size: 24,
                 color: item.unread ? c.primary : c.muted,
               ),
             ),
@@ -271,6 +291,11 @@ class _NotificationCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (item.unread)
+              Padding(
+                padding: const EdgeInsets.only(left: Space.x2, top: Space.x1),
+                child: Icon(Icons.circle, size: 12, color: c.primary),
+              ),
           ],
         ),
       ),
@@ -463,7 +488,20 @@ class _PreferenceTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(p.label, style: text.titleSmall),
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    notificationIcon(p.type),
+                    key: Key('preference-icon-${p.type}'),
+                    size: 20,
+                    color: context.colors.muted,
+                  ),
+                ),
+                const SizedBox(width: Space.x2),
+                Expanded(child: Text(p.label, style: text.titleSmall)),
+              ],
+            ),
             if (p.essential)
               Text(
                 p.essentialReason ?? 'Always on: this cannot be turned off.',

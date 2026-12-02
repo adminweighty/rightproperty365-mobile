@@ -6,6 +6,7 @@ import '../../core/api/api_client.dart';
 import '../../core/config.dart';
 import '../contacts/contacts_repository.dart' show ContactBook;
 import '../contacts/contacts_screens.dart' show contactBooks;
+import '../listings/data/listing.dart' show DealType;
 import '../saved/saved_searches_screen.dart' show savedSearchRoute;
 
 /// Where a notification's link leads.
@@ -23,8 +24,9 @@ class InApp extends LinkTarget {
   final bool replace;
 }
 
-/// A page the app does not have (listing review, subscription), opened on
-/// the website, which checks sign-in and ownership itself.
+/// An account or work page the app does not have (application forms, a new
+/// listing), opened on the website, which checks sign-in and ownership
+/// itself.
 class OnWebsite extends LinkTarget {
   const OnWebsite(this.url);
 
@@ -33,8 +35,10 @@ class OnWebsite extends LinkTarget {
 
 /// Maps a website path (a notification's link, or a link opened from an
 /// email or a web page, see [webLinkRedirect]) to the app's own screen, or
-/// to the website when the app has no such screen. Anything that is not a relative path opens the
-/// notification centre instead: links are never followed off-site.
+/// to the website when it is an account or work page the app has not got.
+/// Any other path the app has no screen for (an announcement's `/pricing`,
+/// say), and anything that is not a relative path, opens the notification
+/// centre instead: links are never followed off-site.
 Future<LinkTarget> resolveNotificationLink(
   String link,
   AppServices services,
@@ -59,6 +63,29 @@ Future<LinkTarget> resolveNotificationLink(
   }
 
   switch ((at(0), at(1), s.length)) {
+    // Public pages: a new listing (API 0.65.0) and where an administrator's
+    // announcement may lead.
+    case (null, _, _):
+      return const InApp(Routes.home, replace: true);
+    case ('listings', _, 1):
+      return InApp(
+        Routes.search(
+          deal: switch (uri.queryParameters['deal']) {
+            'sale' => DealType.sale,
+            'rent' => DealType.rent,
+            _ => null,
+          },
+        ),
+        replace: true,
+      );
+    case ('listings', final String slug, 2):
+      return InApp(Routes.listing(slug, heroScope: 'notification'));
+    case ('directory', _, 1):
+      return const InApp(Routes.directory, replace: true);
+    case ('directory', final String kind, 2):
+      return InApp('/profiles/$kind');
+    case ('directory', final String kind, 3):
+      return InApp('/profiles/$kind/${s[2]}');
     case ('agent', 'requests', 3):
       return InApp(Routes.lead(s[2]));
     case ('agent', 'requests', 2):
@@ -207,7 +234,11 @@ Future<LinkTarget> resolveNotificationLink(
     case ('account', null, _):
       return const InApp(Routes.account, replace: true);
   }
-  return website;
+  // Signed-in website pages the app has not got open there; nothing else
+  // leaves the app.
+  return at(0) == 'account' || at(0) == 'agent'
+      ? website
+      : const InApp(Routes.notifications);
 }
 
 /// Opens a notification's link: the app's screen, or the website.

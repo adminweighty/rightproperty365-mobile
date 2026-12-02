@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'accounts/broadcasts_screen.dart';
 import 'accounts/signing_oversight_screens.dart';
 import 'accounts/users_screens.dart';
 import 'billing/invoices_screens.dart';
@@ -30,6 +31,7 @@ import 'setup/reference_screen.dart';
 /// on the website.
 final Map<String, Widget Function()> nativeAdminPages = {
   'users': () => const AdminUsersScreen(),
+  'notifications': () => const AdminBroadcastsScreen(),
   'leases': () => const AdminLeasesScreen(),
   'agreements': () => const AdminAgreementsScreen(),
   'subscriptions': () => const AdminSubscriptionsScreen(),

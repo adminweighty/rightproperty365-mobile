@@ -214,8 +214,8 @@ void main() {
       expect(
         find.text(
           'This listing expired on 4 Dec 2026 and is hidden from search. '
-          'Relist it to send it for review; once approved it is live for '
-          'another 90 days.',
+          'Relist it to make it live for another 90 days; it may be reviewed '
+          'first.',
         ),
         findsOneWidget,
       );
@@ -227,6 +227,57 @@ void main() {
       expect(find.byKey(const Key('my-listing-relist-review')), findsOneWidget);
       expect(find.byKey(const Key('my-listing-relist')), findsNothing);
       expect(find.text('Relist sent for review.'), findsOneWidget);
+    });
+
+    // API 0.65.0: with automatic approval the answer is already PUBLISHED.
+    testWidgets('a relist the server approves at once is shown as live, not '
+        'as sent for review', (tester) async {
+      final test = TestServices();
+      serve(test, {
+        'GET /v1/me/listings/l-3': (_) => managedJson(
+          'l-3',
+          status: 'EXPIRED',
+          public: false,
+          actions: const ['relist'],
+          expiry: expiryJson('EXPIRED', 0),
+        ),
+        'POST /v1/me/listings/l-3/relist': (_) => managedJson(
+          'l-3',
+          status: 'PUBLISHED',
+          actions: const ['pause'],
+          expiry: expiryJson('ACTIVE', 90),
+        ),
+      });
+      await pumpInApp(tester, test, const MyListingScreen(id: 'l-3'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('my-listing-relist')));
+      await settle(tester);
+
+      expect(find.text('Relisted. The listing is live again.'), findsOneWidget);
+      expect(find.textContaining('sent for review'), findsNothing);
+      expect(find.byKey(const Key('my-listing-relist-review')), findsNothing);
+      expect(find.byKey(const Key('my-listing-expired')), findsNothing);
+      expect(find.byKey(const Key('my-listing-relist')), findsNothing);
+      expect(find.text('Published'), findsOneWidget);
+    });
+
+    test('the message after a relist follows the status returned', () {
+      ManagedListing answered(String status) => ManagedListing.fromJson(
+        managedJson('l-3', status: status)['listing'] as Map<String, dynamic>,
+      );
+      expect(
+        relistOutcome(answered('PUBLISHED')),
+        'Relisted. The listing is live again.',
+      );
+      expect(
+        relistOutcome(answered('PENDING_REVIEW')),
+        'Relist sent for review.',
+      );
+      expect(
+        relistOutcome(answered('CHANGES_REQUESTED')),
+        'Relisted. The listing is now: '
+        '${listingStatusLabel('CHANGES_REQUESTED')}.',
+      );
     });
 
     testWidgets('relist is offered only when the API allows it', (

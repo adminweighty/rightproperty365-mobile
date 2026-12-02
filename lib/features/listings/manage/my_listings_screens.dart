@@ -249,6 +249,15 @@ class MyListingCard extends StatelessWidget {
   }
 }
 
+/// What to say after a relist, from the status the API answered with: with
+/// automatic approval (API 0.65.0) the listing comes back published at once;
+/// otherwise, or when the package is full, it waits for review.
+String relistOutcome(ManagedListing listing) => switch (listing.status) {
+  'PUBLISHED' => 'Relisted. The listing is live again.',
+  'PENDING_REVIEW' => 'Relist sent for review.',
+  _ => 'Relisted. The listing is now: ${listing.statusLabel}.',
+};
+
 /// One listing's state: published, expiring or expired, with Relist for an
 /// expired one. Changes to the listing itself are made on the website.
 class MyListingScreen extends StatefulWidget {
@@ -287,9 +296,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
       final listing = await AppScope.of(context).myListings.relist(widget.id);
       if (!mounted) return;
       setState(() => _listing = listing);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Relist sent for review.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(relistOutcome(listing))));
     } on ApiFailure catch (failure) {
       if (mounted) setState(() => _failure = failure);
     } finally {
@@ -328,8 +336,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
       setState(() => _listing = listing);
       // A paused listing whose period ended meanwhile resumes as expired.
       final done = action == ListingAction.resume && listing.status == 'EXPIRED'
-          ? 'Its period ended while it was paused. Relist it to send it for '
-                'review.'
+          ? 'Its period ended while it was paused. Relist it to make it '
+                'live again.'
           : action.done;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -424,8 +432,8 @@ class _MyListingScreenState extends State<MyListingScreen> {
             colour: c.dangerSoft,
             text:
                 'This listing expired on ${expiryDate(e)} and is hidden from '
-                'search. Relist it to send it for review; once approved it is '
-                'live for another 90 days.',
+                'search. Relist it to make it live for another 90 days; it '
+                'may be reviewed first.',
           )
         else if (line != null) ...[
           if (warning != null) ...[
@@ -445,7 +453,7 @@ class _MyListingScreenState extends State<MyListingScreen> {
           if (warning != null)
             Text(
               'When it expires it is hidden from search. You can then relist '
-              'it for review.',
+              'it.',
               style: text.bodyMedium,
             ),
         ],
