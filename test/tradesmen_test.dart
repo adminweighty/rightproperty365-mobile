@@ -326,6 +326,12 @@ void main() {
         'Plumbing Services',
       );
 
+      // Service and place are folded away until asked for.
+      expect(find.byKey(const Key('tradesmen-service')), findsNothing);
+      expect(find.byKey(const Key('tradesmen-country')), findsNothing);
+      await tester.tap(find.byKey(const Key('tradesmen-filters')));
+      await settle(tester);
+
       await tester.tap(find.byKey(const Key('tradesmen-service')));
       await settle(tester);
       await pickInSheet(tester, 'Wiring (1)');
@@ -353,6 +359,91 @@ void main() {
         sent(test, 'GET', '/v1/tradesmen').last.url.queryParameters['q'],
         'geyser',
       );
+    });
+
+    testWidgets('a phone shows tradesmen on the first screen, with ten '
+        'categories in one row', (tester) async {
+      final test = TestServices();
+      final names = [
+        'Building and Construction Services',
+        'Security Services',
+        'Interior Design',
+        'Architects and Surveyors',
+        'Plumbing Services',
+        'Electrical Services',
+        'Property Maintenance',
+        'Landscaping and Gardening',
+        'Cleaning Services',
+        'Legal and Professional Services',
+      ];
+      serve(test, {
+        'GET /v1/tradesmen/services': (_) => {
+          'categories': [
+            for (final (i, name) in names.indexed)
+              {
+                'code': 'category-$i',
+                'label': name,
+                'description': '',
+                'count': 3,
+                'services': [
+                  {'code': 'service-$i', 'label': 'Service $i', 'count': 3},
+                ],
+              },
+          ],
+        },
+        'GET /v1/tradesmen': (_) => page([tradesmanJson('plumbers')]),
+      });
+      const phone = Size(390, 844);
+      await pumpInApp(tester, test, const TradesmenScreen(), size: phone);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+
+      // Every category sits in one row, however many there are.
+      final rows = {
+        for (var i = 0; i < names.length; i++)
+          tester
+              .getTopLeft(find.byKey(Key('tradesmen-category-category-$i')))
+              .dy,
+      };
+      expect(rows, hasLength(1));
+
+      // The first tradesman starts on the first screen, without scrolling.
+      final card = find.byKey(
+        const Key('tradesman-service-providers-plumbers'),
+      );
+      expect(card, findsOneWidget);
+      expect(tester.getTopLeft(card).dy, lessThan(phone.height));
+
+      // A category off the edge is reached by scrolling the row sideways.
+      final last = find.byKey(const Key('tradesmen-category-category-9'));
+      await tester.dragUntilVisible(
+        last,
+        find.byKey(const Key('tradesmen-categories')),
+        const Offset(-300, 0),
+      );
+      await settle(tester);
+      await tester.tap(last);
+      await settle(tester);
+      expect(
+        sent(test, 'GET', '/v1/tradesmen').last.url.queryParameters['category'],
+        'category-9',
+      );
+    });
+
+    testWidgets('opened for one service, the filters start unfolded', (
+      tester,
+    ) async {
+      final test = TestServices();
+      serve(test, {
+        'GET /v1/tradesmen/services': (_) => catalogue,
+        'GET /v1/tradesmen': (_) => page([tradesmanJson('plumbers')]),
+      });
+      await pumpInApp(tester, test, const TradesmenScreen(service: 'wiring'));
+      await settle(tester);
+      expect(find.byKey(const Key('tradesmen-service')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tradesmen-filters')));
+      await settle(tester);
+      expect(find.byKey(const Key('tradesmen-service')), findsNothing);
     });
 
     testWidgets('says so when nobody matches, and clears the filters', (

@@ -77,6 +77,26 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
   int _asked = 0;
   bool _started = false;
 
+  /// Whether the service and place filters are unfolded. Open from the
+  /// start when the screen was asked for one service.
+  late bool _showFilters = widget.service != null;
+
+  /// Where each category's chip is, to bring the chosen one into view.
+  final Map<String, GlobalKey> _chipKeys = {};
+
+  /// Scrolls the row of categories to the chosen one, once it is laid out.
+  void _showChosenCategory() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _chipKeys[_category]?.currentContext;
+      if (!mounted || chip == null) return;
+      Scrollable.ensureVisible(
+        chip,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 200),
+      );
+    });
+  }
+
   TradesmenRepository get _repo => AppScope.of(context).tradesmen;
 
   @override
@@ -118,6 +138,7 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
           if (!catalogue.any((c) => c.code == _category)) _category = null;
         }
       });
+      _showChosenCategory();
       await _search();
     } catch (e) {
       if (mounted) {
@@ -180,6 +201,7 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
         if (c.services.any((s) => s.code == code)) _category = c.code;
       }
     }
+    _showChosenCategory();
     _search();
   }
 
@@ -269,22 +291,37 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
               style: text.bodyMedium?.copyWith(color: c.muted),
             ),
             const SizedBox(height: Space.x4),
+            // One row that scrolls sideways: wrapped, ten categories push
+            // the tradesmen themselves off a phone's first screen.
             if (catalogue.isNotEmpty)
-              Wrap(
-                spacing: Space.x2,
-                runSpacing: Space.x2,
-                children: [
-                  for (final item in catalogue)
-                    FilterChip(
-                      key: Key('tradesmen-category-${item.code}'),
-                      label: Text('${item.label} (${item.count})'),
-                      tooltip:
-                          '${item.label}, ${item.count == 1 ? '1 tradesman' : '${item.count} tradesmen'}',
-                      selected: item.code == _category,
-                      onSelected: (on) =>
-                          _chooseCategory(on ? item.code : null),
-                    ),
-                ],
+              Semantics(
+                container: true,
+                label: 'Categories',
+                child: SingleChildScrollView(
+                  key: const Key('tradesmen-categories'),
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  child: Row(
+                    children: [
+                      for (final item in catalogue)
+                        Padding(
+                          key: _chipKeys[item.code] ??= GlobalKey(),
+                          padding: const EdgeInsetsDirectional.only(
+                            end: Space.x2,
+                          ),
+                          child: FilterChip(
+                            key: Key('tradesmen-category-${item.code}'),
+                            label: Text('${item.label} (${item.count})'),
+                            tooltip:
+                                '${item.label}, ${item.count == 1 ? '1 tradesman' : '${item.count} tradesmen'}',
+                            selected: item.code == _category,
+                            onSelected: (on) =>
+                                _chooseCategory(on ? item.code : null),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             const SizedBox(height: Space.x4),
             TextField(
@@ -306,60 +343,80 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: Space.x3),
-            KeyedSubtree(
-              key: ValueKey('service-$_service'),
-              child: SearchableSelectField<String>(
-                key: const Key('tradesmen-service'),
-                label: 'Service',
-                anyLabel: 'Any service',
-                value: _service,
-                options: [
-                  for (final cat in catalogue)
-                    for (final s in cat.services)
-                      SelectOption(
-                        s.code,
-                        '${s.label} (${s.count})',
-                        group: cat.label,
-                        keywords: cat.label,
-                      ),
-                ],
-                onChanged: _chooseService,
-              ),
-            ),
-            const SizedBox(height: Space.x3),
-            KeyedSubtree(
-              key: ValueKey('country-$_country-${_countries.length}'),
-              child: SearchableSelectField<String>(
-                key: const Key('tradesmen-country'),
-                label: 'Country',
-                anyLabel: 'Any country',
-                value: _country,
-                options: [
-                  for (final x in _countries)
-                    SelectOption(x.code, x.name, keywords: x.code),
-                ],
-                onChanged: _chooseCountry,
-              ),
-            ),
-            if (_regions.isNotEmpty) ...[
-              const SizedBox(height: Space.x3),
-              KeyedSubtree(
-                key: ValueKey('region-$_country-$_region'),
-                child: SearchableSelectField<String>(
-                  key: const Key('tradesmen-region'),
-                  label: 'Province or region',
-                  anyLabel: 'Anywhere in the country',
-                  value: _region,
-                  options: [
-                    for (final r in _regions) SelectOption(r.code, r.label),
-                  ],
-                  onChanged: (code) {
-                    _region = code;
-                    _search();
-                  },
+            // Service and place stay folded away until asked for, so the
+            // tradesmen show on a phone's first screen.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                expanded: _showFilters,
+                child: TextButton.icon(
+                  key: const Key('tradesmen-filters'),
+                  onPressed: () => setState(() => _showFilters = !_showFilters),
+                  icon: Icon(_showFilters ? Icons.expand_less : Icons.tune),
+                  label: Text(
+                    _showFilters
+                        ? 'Hide service and place'
+                        : 'Filter by service or place',
+                  ),
                 ),
               ),
+            ),
+            if (_showFilters) ...[
+              const SizedBox(height: Space.x2),
+              KeyedSubtree(
+                key: ValueKey('service-$_service'),
+                child: SearchableSelectField<String>(
+                  key: const Key('tradesmen-service'),
+                  label: 'Service',
+                  anyLabel: 'Any service',
+                  value: _service,
+                  options: [
+                    for (final cat in catalogue)
+                      for (final s in cat.services)
+                        SelectOption(
+                          s.code,
+                          '${s.label} (${s.count})',
+                          group: cat.label,
+                          keywords: cat.label,
+                        ),
+                  ],
+                  onChanged: _chooseService,
+                ),
+              ),
+              const SizedBox(height: Space.x3),
+              KeyedSubtree(
+                key: ValueKey('country-$_country-${_countries.length}'),
+                child: SearchableSelectField<String>(
+                  key: const Key('tradesmen-country'),
+                  label: 'Country',
+                  anyLabel: 'Any country',
+                  value: _country,
+                  options: [
+                    for (final x in _countries)
+                      SelectOption(x.code, x.name, keywords: x.code),
+                  ],
+                  onChanged: _chooseCountry,
+                ),
+              ),
+              if (_regions.isNotEmpty) ...[
+                const SizedBox(height: Space.x3),
+                KeyedSubtree(
+                  key: ValueKey('region-$_country-$_region'),
+                  child: SearchableSelectField<String>(
+                    key: const Key('tradesmen-region'),
+                    label: 'Province or region',
+                    anyLabel: 'Anywhere in the country',
+                    value: _region,
+                    options: [
+                      for (final r in _regions) SelectOption(r.code, r.label),
+                    ],
+                    onChanged: (code) {
+                      _region = code;
+                      _search();
+                    },
+                  ),
+                ),
+              ],
             ],
             if (!_filters.isEmpty)
               Align(
