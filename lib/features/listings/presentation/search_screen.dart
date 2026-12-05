@@ -27,14 +27,21 @@ class _SearchScreenState extends State<SearchScreen> {
   late final _query = TextEditingController(text: widget.initial.query);
   late DealType? _deal = widget.initial.deal;
   late ListingCategory? _category = widget.initial.category;
+
+  /// The tab of Rentals & Short-Lets; only while [_deal] is rent.
+  late RentalTab _rental = widget.initial.rental ?? RentalTab.all;
   Future<List<Listing>>? _results;
 
   /// The list is the default and always works; the map needs a tile source
   /// and the API.
   bool _map = false;
 
-  ListingFilters get _filters =>
-      ListingFilters(deal: _deal, category: _category, query: _query.text);
+  ListingFilters get _filters => ListingFilters(
+    deal: _deal,
+    category: _category,
+    query: _query.text,
+    rental: _deal == DealType.rent ? _rental : null,
+  );
 
   @override
   void didChangeDependencies() {
@@ -49,9 +56,11 @@ class _SearchScreenState extends State<SearchScreen> {
     final previous = oldWidget.initial;
     if (next.deal != previous.deal ||
         next.category != previous.category ||
+        next.rental != previous.rental ||
         next.query != previous.query) {
       _deal = next.deal;
       _category = next.category;
+      _rental = next.rental ?? RentalTab.all;
       _query.text = next.query;
       _load();
     }
@@ -71,6 +80,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _query.clear();
     _deal = null;
     _category = null;
+    _rental = RentalTab.all;
     _load();
   }
 
@@ -87,7 +97,7 @@ class _SearchScreenState extends State<SearchScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search'),
+        title: Text(_deal == DealType.rent ? rentalsLabel : 'Search'),
         actions: [
           IconButton(
             key: const Key('save-search'),
@@ -118,7 +128,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     Padding(
                       padding: const EdgeInsets.only(right: Space.x2),
                       child: FilterChip(
-                        label: Text(deal.label),
+                        key: Key('deal-${deal.name}'),
+                        label: Text(deal.sectionLabel),
                         selected: _deal == deal,
                         onSelected: (selected) {
                           _deal = selected ? deal : null;
@@ -141,6 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ],
               ),
             ),
+            if (_deal == DealType.rent) _rentalTabs(text),
             if (tiles != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -188,7 +200,9 @@ class _SearchScreenState extends State<SearchScreen> {
                     if (listings.isEmpty) {
                       return MessageView(
                         icon: Icons.search_off,
-                        title: 'No properties match that search',
+                        title: _deal == DealType.rent
+                            ? 'No ${_rental == RentalTab.all ? 'rentals' : _rental.label.toLowerCase()} match that search'
+                            : 'No properties match that search',
                         body: 'Try a nearby suburb, a different category, or clear the filters to see everything.',
                         actionLabel: 'Clear filters',
                         onAction: _clear,
@@ -231,4 +245,43 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
   }
+
+  /// All, Long-term rentals and Short-lets, with a line saying what the
+  /// chosen one holds, and the way to venues, which are let by the hour.
+  Widget _rentalTabs(TextTheme text) => Padding(
+    padding: const EdgeInsets.fromLTRB(Space.x4, Space.x2, Space.x4, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Space.x2,
+          runSpacing: Space.x2,
+          children: [
+            for (final tab in RentalTab.values)
+              ChoiceChip(
+                key: Key('rental-tab-${tab.code}'),
+                label: Text(tab.label),
+                selected: _rental == tab,
+                onSelected: (_) {
+                  _rental = tab;
+                  _load();
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.x1),
+        Text(
+          _rental.note,
+          key: const Key('rental-note'),
+          style: text.bodySmall,
+        ),
+        TextButton.icon(
+          key: const Key('rental-venues'),
+          icon: const Icon(Icons.meeting_room_outlined),
+          label: const Text('Need a space by the hour? See venues'),
+          onPressed: () => context.push(Routes.venues),
+        ),
+      ],
+    ),
+  );
 }

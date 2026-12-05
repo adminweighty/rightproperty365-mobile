@@ -59,7 +59,8 @@ class ListingPhoto extends StatelessWidget {
   }
 }
 
-/// Price in the display style, with "per month" for rentals.
+/// Price in the display style, with "per month", "per night" or "per hour"
+/// for rentals.
 class ListingPrice extends StatelessWidget {
   const ListingPrice(this.listing, {super.key, this.size = 22});
 
@@ -74,9 +75,9 @@ class ListingPrice extends StatelessWidget {
         text: formatMoney(listing.price),
         style: displayStyle(c.ink, size),
         children: [
-          if (listing.pricePerMonth)
+          if (listing.pricePer case final per?)
             TextSpan(
-              text: '  per month',
+              text: '  $per',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -216,7 +217,11 @@ class ListingCard extends StatelessWidget {
                 top: Space.x3,
                 child: Row(
                   children: [
-                    AppBadge(listing.deal.label, tone: BadgeTone.onPhoto),
+                    AppBadge(
+                      listing.dealBadge,
+                      key: Key('deal-${listing.id}'),
+                      tone: BadgeTone.onPhoto,
+                    ),
                     if (listing.placementLabel case final label?) ...[
                       const SizedBox(width: 6),
                       AppBadge(

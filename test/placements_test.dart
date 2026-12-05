@@ -45,7 +45,7 @@ void main() {
       expect(legacy.placementDisclosure, isNull);
       final plain = read(null);
       expect(plain.placementLabel, isNull);
-      expect(plain.spokenSummary, startsWith('To rent, '));
+      expect(plain.spokenSummary, startsWith('Long-term rental, '));
     });
 
     test('the label survives being placed on the map', () {
@@ -73,7 +73,7 @@ void main() {
     expect(find.byKey(Key('placement-${listing.id}')), findsOneWidget);
     expect(find.text('Sponsored'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('^Sponsored, To rent')),
+      find.bySemanticsLabel(RegExp('^Sponsored, Long-term rental')),
       findsOneWidget,
     );
   });

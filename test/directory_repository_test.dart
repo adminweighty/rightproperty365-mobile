@@ -14,10 +14,7 @@ void main() {
       (sum, kind) => sum + directory.ofKind(kind).length,
     );
     expect(total, 29);
-    expect(
-      directory.info(DirectoryKind.serviceProviders).title,
-      'Property Services',
-    );
+    expect(directory.info(DirectoryKind.serviceProviders).title, 'Tradesmen');
   });
 
   test('sponsored profiles come first, then A to Z', () {

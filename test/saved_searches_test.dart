@@ -112,7 +112,7 @@ void main() {
       await settle(tester);
       expect(bodyOf(test.workRequests.last), {
         'name': 'Property to rent: Avondale',
-        'query': 'q=Avondale&deal=rent',
+        'query': 'q=Avondale&deal=rent&rental=let',
         'frequency': 'WEEKLY',
       });
       expect(find.textContaining('Search saved.'), findsOneWidget);

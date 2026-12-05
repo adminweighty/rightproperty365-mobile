@@ -33,6 +33,7 @@ import '../features/properties/rent_repository.dart';
 import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
+import '../features/tradesmen/tradesmen_repository.dart';
 import '../features/venues/venue_repository.dart';
 import '../features/listings/data/api_listing_repository.dart';
 import '../features/listings/data/video_tour.dart';
@@ -94,6 +95,7 @@ class AppServices {
     required this.agentApplications,
     required this.pickApplicationFile,
     required this.venues,
+    required this.tradesmen,
     required this.ledger,
     required this.properties,
     required this.rent,
@@ -133,6 +135,9 @@ class AppServices {
 
   /// Hourly bookings of showrooms and venues.
   final VenueRepository venues;
+
+  /// The Tradesmen directory and the person's own listing in it.
+  final TradesmenRepository tradesmen;
 
   /// The organisation's (or direct owner's) own books.
   final LedgerRepository ledger;

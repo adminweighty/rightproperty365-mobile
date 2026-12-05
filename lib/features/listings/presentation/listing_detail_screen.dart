@@ -136,6 +136,11 @@ class _Detail extends StatelessWidget {
                   runSpacing: Space.x2,
                   children: [
                     AppBadge(listing.deal.label, tone: BadgeTone.primary),
+                    if (listing.rentalKind case final kind?)
+                      AppBadge(
+                        kind.label,
+                        key: const Key('listing-rental-kind'),
+                      ),
                     if (listing.placementLabel case final label?)
                       AppBadge(
                         label,

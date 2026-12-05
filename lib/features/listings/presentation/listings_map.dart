@@ -128,7 +128,7 @@ class _MapButton extends StatelessWidget {
     final c = context.colors;
     final approximate = listing.position!.approximate;
     final price =
-        '${formatMoney(listing.price)}${listing.pricePerMonth ? ' per month' : ''}';
+        '${formatMoney(listing.price)}${listing.pricePer == null ? '' : ' ${listing.pricePer}'}';
     return Semantics(
       button: true,
       label: approximate

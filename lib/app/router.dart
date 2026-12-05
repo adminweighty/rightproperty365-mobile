@@ -41,6 +41,8 @@ import '../features/team/team_screen.dart';
 import '../features/directory/presentation/directory_screens.dart';
 import '../features/directory/presentation/profile_screen.dart';
 import '../features/listings/data/listing.dart';
+import '../features/tradesmen/my_services_screen.dart';
+import '../features/tradesmen/tradesmen_screens.dart';
 import '../features/listings/presentation/home_screen.dart';
 import '../features/listings/presentation/listing_detail_screen.dart';
 import '../features/listings/presentation/search_screen.dart';
@@ -206,12 +208,14 @@ abstract final class Routes {
     String query = '',
     DealType? deal,
     ListingCategory? category,
+    RentalTab? rental,
   }) => Uri(
     path: '/search',
     queryParameters: {
       if (query.isNotEmpty) 'q': query,
       'deal': ?deal?.name,
       'category': ?category?.name,
+      if (deal == DealType.rent) 'rental': ?rental?.code,
     },
   ).toString();
 
@@ -220,6 +224,23 @@ abstract final class Routes {
   static String listing(String slug, {String heroScope = 'list'}) =>
       '/listings/$slug?from=$heroScope';
   static String request(String slug) => '/listings/$slug/request';
+
+  /// The Tradesmen directory (API 0.68.0), optionally on one category or
+  /// service.
+  static String tradesmen({String? category, String? service}) => Uri(
+    path: '/tradesmen',
+    queryParameters: {'category': ?category, 'service': ?service},
+  ).toString();
+  static String tradesman(String kind, String slug) =>
+      '/tradesmen/${Uri.encodeComponent(kind)}/${Uri.encodeComponent(slug)}';
+  static String tradesmanEnquiry(String kind, String slug) =>
+      '${tradesman(kind, slug)}/enquire';
+
+  /// Hourly-bookable venues: listings with `rental=venue`.
+  static const venues = '/venues';
+
+  /// "List My Services in the Tradesmen Directory".
+  static const myServices = '/my-services';
 
   static String directoryKind(DirectoryKind kind) => '/profiles/${kind.slug}';
   static String profile(Profile profile) =>
@@ -269,6 +290,7 @@ GoRouter buildRouter() => GoRouter(
                       ListingCategory.values,
                       params['category'],
                     ),
+                    rental: RentalTab.fromCode(params['rental']),
                   ),
                 );
               },
@@ -316,6 +338,41 @@ GoRouter buildRouter() => GoRouter(
               PropertyRequestScreen(slug: state.pathParameters['slug']!),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/tradesmen',
+      builder: (context, state) => TradesmenScreen(
+        category: state.uri.queryParameters['category'],
+        service: state.uri.queryParameters['service'],
+        query: state.uri.queryParameters['q'] ?? '',
+      ),
+      routes: [
+        GoRoute(
+          path: ':kind/:slug',
+          builder: (context, state) => TradesmanProfileScreen(
+            kind: state.pathParameters['kind']!,
+            slug: state.pathParameters['slug']!,
+          ),
+          routes: [
+            GoRoute(
+              path: 'enquire',
+              builder: (context, state) => TradesmanEnquiryScreen(
+                kind: state.pathParameters['kind']!,
+                slug: state.pathParameters['slug']!,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/venues',
+      builder: (context, state) =>
+          VenuesScreen(query: state.uri.queryParameters['q'] ?? ''),
+    ),
+    GoRoute(
+      path: '/my-services',
+      builder: (context, state) => const MyServicesScreen(),
     ),
     GoRoute(
       path: '/profiles/:kind',

@@ -101,10 +101,7 @@ class _HomeContent extends StatelessWidget {
       (l) =>
           l.deal == DealType.sale && l.category == ListingCategory.residential,
     );
-    final toRent = where(
-      (l) =>
-          l.deal == DealType.rent && l.category == ListingCategory.residential,
-    );
+    final toRent = where((l) => l.deal == DealType.rent);
     final commercialAndLand = where(
       (l) => l.category != ListingCategory.residential,
     );
@@ -180,13 +177,10 @@ class _HomeContent extends StatelessWidget {
           3,
         ),
         rail(
-          'Homes to rent',
+          rentalsLabel,
           'rent',
           toRent,
-          Routes.search(
-            deal: DealType.rent,
-            category: ListingCategory.residential,
-          ),
+          Routes.search(deal: DealType.rent),
           3,
         ),
         rail(
@@ -250,6 +244,23 @@ class _HomeContent extends StatelessWidget {
           ),
         ),
         Padding(
+          padding: const EdgeInsets.fromLTRB(Space.x4, Space.x3, Space.x4, 0),
+          child: Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('home-venues'),
+              minTileHeight: 64,
+              leading: const Icon(Icons.meeting_room_outlined),
+              title: const Text('Venues'),
+              subtitle: const Text(
+                'Halls, showrooms and spaces you can book by the hour',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.venues),
+            ),
+          ),
+        ),
+        Padding(
           padding: const EdgeInsets.fromLTRB(
             Space.x4,
             Space.x8,
@@ -267,8 +278,8 @@ class _HomeContent extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x3),
             child: DirectoryTile(
               info: info,
-              count: directory.ofKind(info.kind).length,
-              onTap: () => context.push(Routes.directoryKind(info.kind)),
+              count: directoryCount(directory, info.kind),
+              onTap: () => openDirectory(context, info.kind),
             ),
           ),
         Padding(

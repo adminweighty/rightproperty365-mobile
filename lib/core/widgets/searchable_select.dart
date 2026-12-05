@@ -333,3 +333,192 @@ class _OptionTile extends StatelessWidget {
     );
   }
 }
+
+/// The pick-several version of [SearchableSelectField]'s sheet: the same
+/// search box and group headings, with a tick box on each option and a
+/// "Done" button. Returns the new selection, or null when dismissed.
+/// At most [max] can be chosen; the rest are disabled once it is reached.
+Future<Set<T>?> showMultiSelectSheet<T>(
+  BuildContext context, {
+  required String title,
+  required List<SelectOption<T>> options,
+  required Set<T> selected,
+  int? max,
+}) => showModalBottomSheet<Set<T>>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (context) => _MultiSelectSheet<T>(
+    title: title,
+    options: options,
+    selected: selected,
+    max: max,
+  ),
+);
+
+class _MultiSelectSheet<T> extends StatefulWidget {
+  const _MultiSelectSheet({
+    required this.title,
+    required this.options,
+    required this.selected,
+    this.max,
+  });
+
+  final String title;
+  final List<SelectOption<T>> options;
+  final Set<T> selected;
+  final int? max;
+
+  @override
+  State<_MultiSelectSheet<T>> createState() => _MultiSelectSheetState<T>();
+}
+
+class _MultiSelectSheetState<T> extends State<_MultiSelectSheet<T>> {
+  final _query = TextEditingController();
+  late final Set<T> _chosen = {...widget.selected};
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    final matches = filterOptions(widget.options, _query.text);
+    final shown = matches.take(selectPageSize).toList();
+    final searching = _query.text.trim().isNotEmpty;
+    final max = widget.max;
+    final full = max != null && _chosen.length >= max;
+
+    final rows = <Widget>[];
+    String? heading;
+    for (final option in shown) {
+      if (option.group != null && option.group != heading) {
+        heading = option.group;
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.x4,
+              Space.x4,
+              Space.x4,
+              Space.x1,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(heading!, style: text.titleSmall),
+            ),
+          ),
+        );
+      }
+      final on = _chosen.contains(option.value);
+      rows.add(
+        CheckboxListTile(
+          key: Key('multi-option-${option.value}'),
+          minTileHeight: 48,
+          value: on,
+          title: Text(option.label),
+          controlAffinity: ListTileControlAffinity.leading,
+          onChanged: !on && full
+              ? null
+              : (value) => setState(() {
+                  if (value ?? false) {
+                    _chosen.add(option.value);
+                  } else {
+                    _chosen.remove(option.value);
+                  }
+                }),
+        ),
+      );
+    }
+    if (matches.isEmpty) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.all(Space.x4),
+          child: Semantics(
+            liveRegion: true,
+            child: Text('No matches', style: text.bodyLarge),
+          ),
+        ),
+      );
+    } else if (matches.length > shown.length) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.all(Space.x4),
+          child: Text('Keep typing to narrow the list', style: text.bodyMedium),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.85,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.x4),
+              child: Semantics(
+                header: true,
+                child: Text(widget.title, style: text.titleLarge),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(Space.x4),
+              child: TextField(
+                key: const Key('select-search'),
+                controller: _query,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Search',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: searching
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(_query.clear),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+            Divider(color: c.line),
+            Expanded(child: ListView(children: rows)),
+            Divider(color: c.line),
+            Padding(
+              padding: const EdgeInsets.all(Space.x4),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.x3,
+                runSpacing: Space.x2,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      max == null
+                          ? '${_chosen.length} chosen'
+                          : '${_chosen.length} of $max chosen',
+                      key: const Key('multi-count'),
+                      style: text.bodyMedium,
+                    ),
+                  ),
+                  FilledButton(
+                    key: const Key('multi-done'),
+                    onPressed: () => Navigator.pop(context, _chosen),
+                    child: const Text('Done'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

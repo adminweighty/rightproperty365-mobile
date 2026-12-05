@@ -7,12 +7,20 @@ import '../../app/theme/tokens.dart';
 import '../../core/widgets/brand.dart';
 import '../auth/data/auth_models.dart';
 import '../contacts/contacts_screens.dart';
+import '../tradesmen/my_services_screen.dart';
 import '../workspace/workspace.dart';
 
 /// The professional portal is for organisation members and for people with
 /// a role beyond Property Seeker (landlords and property sellers among
 /// them). A customer keeps the app as it is.
 bool usesPortal(User? user) =>
+    user != null &&
+    (user.memberships.isNotEmpty || user.accountRoles.any((r) => !r.isSeeker));
+
+/// "List My Services in the Tradesmen Directory" is offered to every role
+/// but the seeker's (API 0.68.0). A role still being verified sees the page,
+/// which says why it must wait; the API decides on every save.
+bool mayListServices(User? user) =>
     user != null &&
     (user.memberships.isNotEmpty || user.accountRoles.any((r) => !r.isSeeker));
 
@@ -168,6 +176,13 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           Icons.groups_outlined,
           work.teamsToManage.length == 1 ? 'Your team' : 'Team: ${o.name}',
           Routes.team(o.id),
+        ),
+      if (mayListServices(user))
+        page(
+          'my-services',
+          Icons.handyman_outlined,
+          myServicesTitle,
+          Routes.myServices,
         ),
       if (work.receivesInvoices)
         page(

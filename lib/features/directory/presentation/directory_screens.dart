@@ -8,6 +8,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/reveal.dart';
+import '../data/directory_repository.dart';
 import '../data/profile.dart';
 import 'widgets/profile_widgets.dart';
 
@@ -25,8 +26,8 @@ class DirectoryHubScreen extends StatelessWidget {
         padding: const EdgeInsets.all(Space.x4),
         children: [
           Text(
-            'Find Real Estate Agencies, Independent Agents, Property Managers, Property Developers, Solicitors, hosts and '
-            'property services. Contact is by enquiry through RightProperty365.',
+            'Find Real Estate Agencies, Independent Agents, Property Managers, Property Developers, Hosts, Solicitors and '
+            'Tradesmen. Contact is by enquiry through RightProperty365.',
             style: text.bodyLarge?.copyWith(color: context.colors.muted),
           ),
           const SizedBox(height: Space.x5),
@@ -37,8 +38,8 @@ class DirectoryHubScreen extends StatelessWidget {
                 index: index,
                 child: DirectoryTile(
                   info: info,
-                  count: directory.ofKind(info.kind).length,
-                  onTap: () => context.push(Routes.directoryKind(info.kind)),
+                  count: directoryCount(directory, info.kind),
+                  onTap: () => openDirectory(context, info.kind),
                 ),
               ),
             ),
@@ -48,6 +49,21 @@ class DirectoryHubScreen extends StatelessWidget {
     );
   }
 }
+
+/// Tradesmen have their own live screen (API 0.68.0); the other directories
+/// open their list.
+void openDirectory(BuildContext context, DirectoryKind kind) => context.push(
+  kind == DirectoryKind.serviceProviders
+      ? Routes.tradesmen()
+      : Routes.directoryKind(kind),
+);
+
+/// How many profiles a directory's tile shows. None for Tradesmen, whose
+/// list comes live from the API rather than the bundled sample.
+int? directoryCount(DirectoryRepository directory, DirectoryKind kind) =>
+    kind == DirectoryKind.serviceProviders
+    ? null
+    : directory.ofKind(kind).length;
 
 /// A directory's title, description and size. Also used on the home screen.
 class DirectoryTile extends StatelessWidget {
@@ -59,7 +75,7 @@ class DirectoryTile extends StatelessWidget {
   });
 
   final DirectoryInfo info;
-  final int count;
+  final int? count;
   final VoidCallback onTap;
 
   @override
@@ -68,7 +84,11 @@ class DirectoryTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return BrandCard(
       onTap: onTap,
-      semanticLabel: '${info.title}, $count listed. ${info.description}',
+      semanticLabel: [
+        info.title,
+        if (count != null) '$count listed',
+        info.description,
+      ].join('. '),
       child: Padding(
         padding: const EdgeInsets.all(Space.x4),
         child: Row(
@@ -93,10 +113,11 @@ class DirectoryTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.x2),
-            Text(
-              '$count',
-              style: text.titleMedium?.copyWith(color: c.primaryInk),
-            ),
+            if (count != null)
+              Text(
+                '$count',
+                style: text.titleMedium?.copyWith(color: c.primaryInk),
+              ),
             Icon(Icons.chevron_right, color: c.subtle),
           ],
         ),

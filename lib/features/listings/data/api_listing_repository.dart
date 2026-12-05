@@ -96,6 +96,35 @@ class ApiListingSearch {
     );
   }
 
+  /// One page of the hourly-bookable venues (`rental=venue`, API 0.68.0),
+  /// narrowed by [query].
+  Future<({List<Listing> listings, int total, int totalPages})> venues({
+    String query = '',
+    int page = 1,
+    int pageSize = 12,
+  }) async {
+    final body = (await _api.get(
+      Uri(
+        path: '/v1/listings',
+        queryParameters: {
+          'rental': 'venue',
+          if (query.trim().isNotEmpty) 'q': query.trim(),
+          'page': '$page',
+          'page_size': '$pageSize',
+        },
+      ).toString(),
+    )).body;
+    final listings = [
+      for (final item in (body['items'] as List?) ?? const [])
+        Listing.fromApi(item as Map<String, dynamic>, apiBase: apiBase),
+    ];
+    return (
+      listings: listings,
+      total: (body['total'] as num?)?.toInt() ?? listings.length,
+      totalPages: (body['total_pages'] as num?)?.toInt() ?? 1,
+    );
+  }
+
   /// One public listing, or null when it is not public (404 / 410).
   Future<Listing?> bySlug(String slug) async {
     try {

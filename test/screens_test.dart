@@ -298,7 +298,7 @@ void main() {
       'Just listed',
       'Featured collection',
       'Homes for sale',
-      'Homes to rent',
+      'Rentals & Short-Lets',
       'Commercial and land',
       'Explore by city',
       'Popular suburbs',

@@ -298,12 +298,9 @@ const directoryTitles = {
     title: 'Property Managers',
     singular: Terms.propertyManager,
   ),
-  'hosts': (title: 'Hosts and Venues', singular: 'Host'),
+  'hosts': (title: 'Hosts', singular: 'Host'),
   'solicitors': (title: Terms.solicitors, singular: Terms.solicitor),
-  'service-providers': (
-    title: 'Property Services',
-    singular: 'Property Service Provider',
-  ),
+  'service-providers': (title: 'Tradesmen', singular: 'Tradesman'),
 };
 
 /// Where a professional role stands with Platform Administrators.

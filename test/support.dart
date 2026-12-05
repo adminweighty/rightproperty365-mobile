@@ -44,6 +44,7 @@ import 'package:rightproperty365/features/notifications/notifications_repository
 import 'package:rightproperty365/core/push/push_messaging.dart';
 import 'package:rightproperty365/core/api/offline.dart';
 import 'package:rightproperty365/core/calendar.dart';
+import 'package:rightproperty365/features/tradesmen/tradesmen_repository.dart';
 import 'package:rightproperty365/features/venues/venue_repository.dart';
 import 'package:rightproperty365/core/location.dart';
 import 'package:rightproperty365/features/listings/data/api_listing_repository.dart';
@@ -387,6 +388,7 @@ class TestServices {
       contacts: ContactsRepository(workApi),
       myApplications: MyApplicationsRepository(workApi),
       venues: VenueRepository(workApi),
+      tradesmen: TradesmenRepository(workApi, apiBase: 'http://api.test'),
       ledger: LedgerRepository(workApi),
       properties: PropertiesRepository(workApi),
       rent: RentRepository(workApi),

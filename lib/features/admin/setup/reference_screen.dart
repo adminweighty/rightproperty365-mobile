@@ -452,6 +452,11 @@ class _AdminReferenceScreenState extends State<AdminReferenceScreen> {
           'Choose a country above to add a row to '
           '${set.label.toLowerCase()}.',
         ),
+      if (!_full && !set.marketBound)
+        _note(
+          'These rows belong to no country, so only Super, Platform and '
+          'Content Admins can change them.',
+        ),
       if (!set.creatable)
         _note(
           'The codes of this set decide how the site works, so rows cannot '
@@ -517,7 +522,11 @@ class _AdminReferenceScreenState extends State<AdminReferenceScreen> {
           ),
         const SizedBox(height: Space.x3),
         if (!may)
-          MetaText('Another market: you cannot change it.')
+          MetaText(
+            row.marketCode == null
+                ? 'Shared by every country: you cannot change it.'
+                : 'Another market: you cannot change it.',
+          )
         else if (_editing == row.code)
           _RowEditor(
             key: Key('reference-edit-${row.code}'),

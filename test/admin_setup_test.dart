@@ -1198,6 +1198,74 @@ void main() {
       expect(find.text('“Borrowdale” was added.'), findsOneWidget);
     });
 
+    testWidgets('a Content Administrator adds a Tradesmen service under its '
+        'category', (tester) async {
+      final test = await adminSignedIn(
+        {
+          'GET /v1/admin/reference': (_) => {
+            'sets': [
+              {
+                'set': 'service_categories',
+                'creatable': true,
+                'market_bound': false,
+                'parent_set': null,
+              },
+              {
+                'set': 'service_trades',
+                'creatable': true,
+                'market_bound': false,
+                'parent_set': 'service_categories',
+              },
+            ],
+          },
+          'GET /v1/countries': (_) => countries,
+          'GET /v1/admin/reference/service_categories': (_) => {
+            'set': 'service_categories',
+            'items': [rowJson('plumbing-services', 'Plumbing Services')],
+          },
+          'GET /v1/admin/reference/service_trades': (_) => {
+            'set': 'service_trades',
+            'items': [
+              rowJson('plumbing', 'Plumbing', parent: 'plumbing-services'),
+            ],
+          },
+          'POST /v1/admin/reference/service_trades': (_) => {
+            'item': rowJson('geysers', 'Geysers', parent: 'plumbing-services'),
+          },
+        },
+        roles: ['CONTENT_ADMIN'],
+      );
+      await pumpTall(tester, test, const AdminReferenceScreen());
+      await pick(tester, key('reference-set'), 'Tradesmen services');
+      expect(
+        find.text('Code plumbing · position 10 · belongs to Plumbing Services'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('These rows belong to no country'),
+        findsNothing,
+      );
+      await enter(tester, key('reference-add-label'), 'Geysers');
+      await tapShown(tester, key('reference-add-submit'));
+      expect(find.text('Choose what this row belongs to.'), findsOneWidget);
+      await tapShown(tester, key('reference-add-parent'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Plumbing Services'),
+        ),
+      );
+      await settle(tester);
+      await tapShown(tester, key('reference-add-submit'));
+      expect(
+        bodyOf(
+          sent(test, 'POST', '/v1/admin/reference/service_trades').single,
+        )['parent_code'],
+        'plumbing-services',
+      );
+      expect(find.text('“Geysers” was added.'), findsOneWidget);
+    });
+
     testWidgets('a Market Administrator changes only its own rows', (
       tester,
     ) async {
@@ -1229,7 +1297,11 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Another market: you cannot change it.'),
+        find.text('Shared by every country: you cannot change it.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('These rows belong to no country'),
         findsOneWidget,
       );
       expect(key('reference-add'), findsNothing);

@@ -2,11 +2,62 @@ import '../../../core/format.dart';
 import '../../../core/terminology.dart';
 
 enum DealType {
-  sale('For sale'),
-  rent('To rent');
+  sale('For sale', 'For sale'),
+  rent('To rent', rentalsLabel);
 
-  const DealType(this.label);
+  const DealType(this.label, this.sectionLabel);
+
+  /// The deal on one listing ("To rent"): the API's `deal_types` label.
   final String label;
+
+  /// The section in menus, titles and filters: "Rentals & Short-Lets" for
+  /// rent (API 0.68.0; the stored code is still `rent`).
+  final String sectionLabel;
+}
+
+/// The section's name wherever "Rent" was written as a section (API 0.68.0).
+const rentalsLabel = 'Rentals & Short-Lets';
+
+/// What kind of rental a listing is (API 0.68.0 `rental_kind`; null for a
+/// sale). Cards are labelled from it.
+enum RentalKind {
+  long('Long-term rental', 'per month'),
+  short('Short-let', 'per night'),
+  venue('Venue', 'per hour');
+
+  const RentalKind(this.label, this.per);
+  final String label;
+
+  /// How the price is counted: "per month", "per night", "per hour".
+  final String per;
+
+  static RentalKind? fromCode(Object? code) => switch (code) {
+    'long' => RentalKind.long,
+    'short' => RentalKind.short,
+    'venue' => RentalKind.venue,
+    _ => null,
+  };
+}
+
+/// The tabs of Rentals & Short-Lets: `rental=let|long|short` on
+/// `GET /v1/listings`. `let` is both kinds, never venues.
+enum RentalTab {
+  all('let', 'All', 'Long-term rentals and short-lets together'),
+  long('long', 'Long-term rentals', 'Let by the month or longer'),
+  short('short', 'Short-lets', 'Let by the night');
+
+  const RentalTab(this.code, this.label, this.note);
+
+  static RentalTab? fromCode(Object? code) => switch (code) {
+    'long' => RentalTab.long,
+    'short' => RentalTab.short,
+    'let' => RentalTab.all,
+    _ => null,
+  };
+
+  final String code;
+  final String label;
+  final String note;
 }
 
 enum ListingCategory {
@@ -100,6 +151,7 @@ class Listing {
     this.closedState,
     this.placementKind,
     this.apiPlacementLabel,
+    this.apiRentalKind,
   });
 
   /// From the API's public `Listing` (search results and the listing
@@ -188,6 +240,7 @@ class Listing {
       featured: json['featured'] == true || placement != null,
       placementKind: placement?['kind'] as String?,
       apiPlacementLabel: placement?['label'] as String?,
+      apiRentalKind: RentalKind.fromCode(json['rental_kind']),
       position: ListingLocation.fromJson(json['location']),
       hasVideo: json['has_video'] == true,
       closedState: switch (json['closed_state']) {
@@ -283,6 +336,34 @@ class Listing {
   /// The API's badge wording for the placement.
   final String? apiPlacementLabel;
 
+  /// The API's `rental_kind` (API 0.68.0); null for a sale, the sample and
+  /// an older API.
+  final RentalKind? apiRentalKind;
+
+  /// What kind of rental this is: the API's, else a short stay is a
+  /// short-let and any other rental a long-term one. Null for a sale.
+  RentalKind? get rentalKind => deal != DealType.rent
+      ? null
+      : apiRentalKind ??
+            (category == ListingCategory.shortStay
+                ? RentalKind.short
+                : RentalKind.long);
+
+  /// The card's deal badge: "Long-term rental", "Short-let", "Venue" or
+  /// "For sale".
+  String get dealBadge => rentalKind?.label ?? deal.label;
+
+  /// How the price is counted: "per month" for a monthly price, "per
+  /// night" for a short-let and "per hour" for a venue from the API; null
+  /// for a sale.
+  String? get pricePer => pricePerMonth
+      ? 'per month'
+      : switch (apiRentalKind) {
+          RentalKind.short => RentalKind.short.per,
+          RentalKind.venue => RentalKind.venue.per,
+          _ => null,
+        };
+
   /// The badge: the API's label ("Featured", "Sponsored"), "Featured" for
   /// a featured listing without one, null when not featured.
   String? get placementLabel => !featured
@@ -330,6 +411,7 @@ class Listing {
     closedState: closedState,
     placementKind: placementKind,
     apiPlacementLabel: apiPlacementLabel,
+    apiRentalKind: apiRentalKind,
   );
 
   String get location => '$suburb, $city';
@@ -344,17 +426,22 @@ class Listing {
   /// One sentence for screen readers, so a card reads as a single item.
   String get spokenSummary => [
     ?placementLabel,
-    deal.label,
+    dealBadge,
     title,
     location,
-    '${formatMoney(price)}${pricePerMonth ? ' per month' : ''}',
+    '${formatMoney(price)}${pricePer == null ? '' : ' $pricePer'}',
     if (bedrooms != null) '$bedrooms bedrooms',
     if (bathrooms != null) '$bathrooms bathrooms',
   ].join(', ');
 }
 
 class ListingFilters {
-  const ListingFilters({this.deal, this.category, this.query = ''});
+  const ListingFilters({
+    this.deal,
+    this.category,
+    this.query = '',
+    this.rental,
+  });
 
   /// From `GET /v1/listings` parameters (a saved search's query); others
   /// are ignored.
@@ -373,11 +460,19 @@ class ListingFilters {
           'short-stay' => ListingCategory.shortStay,
           _ => null,
         },
+        rental: RentalTab.fromCode(query['rental']),
       );
 
   final DealType? deal;
   final ListingCategory? category;
   final String query;
+
+  /// A tab of Rentals & Short-Lets; only with [deal] rent.
+  final RentalTab? rental;
+
+  /// The same filters on another [tab] of Rentals & Short-Lets.
+  ListingFilters withRental(RentalTab? tab) =>
+      ListingFilters(deal: deal, category: category, query: query, rental: tab);
 
   /// As `GET /v1/listings` takes them.
   Map<String, String> get apiQuery => {
@@ -388,12 +483,21 @@ class ListingFilters {
       ListingCategory.shortStay => 'short-stay',
       final c => c.name,
     },
+    if (deal == DealType.rent) 'rental': ?rental?.code,
   };
 
   bool matches(Listing listing) {
     final term = query.trim().toLowerCase();
+    final kind = listing.rentalKind;
+    final rentalOk = switch (deal == DealType.rent ? rental : null) {
+      null => true,
+      RentalTab.all => kind == RentalKind.long || kind == RentalKind.short,
+      RentalTab.long => kind == RentalKind.long,
+      RentalTab.short => kind == RentalKind.short,
+    };
     return (deal == null || listing.deal == deal) &&
         (category == null || listing.category == category) &&
+        rentalOk &&
         (term.isEmpty ||
             '${listing.title} ${listing.suburb} ${listing.city} ${listing.propertyType}'
                 .toLowerCase()
