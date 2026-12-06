@@ -351,9 +351,7 @@ void main() {
       );
       await settle(tester);
       expect(
-        find.textContaining(
-          'They proposed Sun 3 Mar 2030, 11:00 Harare time',
-        ),
+        find.textContaining('They proposed Sun 3 Mar 2030, 11:00 Harare time'),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('appointment-accept')));
