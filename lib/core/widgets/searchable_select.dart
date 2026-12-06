@@ -165,6 +165,30 @@ class SearchableSelectField<T> extends FormField<T> {
        );
 }
 
+/// Opens [SearchableSelectField]'s sheet on its own, for a control that
+/// shows its choice in another way (a flag and a dialing code, say).
+/// Returns the option picked, or null when the sheet was dismissed.
+Future<T?> showSelectSheet<T>(
+  BuildContext context, {
+  required String title,
+  required List<SelectOption<T>> options,
+  T? selected,
+}) async {
+  final picked = await showModalBottomSheet<_Picked<T>>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (context) => _SelectSheet<T>(
+      title: title,
+      options: options,
+      selected: selected,
+      anyLabel: null,
+    ),
+  );
+  return picked?.value;
+}
+
 /// The sheet's result. Wrapped so "any" (null) differs from dismissing.
 class _Picked<T> {
   const _Picked(this.value);

@@ -6,6 +6,7 @@ import '../../../app/app_scope.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/dial_codes.dart';
 import '../../../core/widgets/searchable_select.dart';
 import '../../appointments/slot_picker.dart';
 import '../../property_requests/data/property_request.dart';
@@ -91,6 +92,9 @@ class _EnquiryFormState extends State<EnquiryForm> {
   final _phone = TextEditingController();
   late final _message = TextEditingController(text: widget.defaultMessage);
 
+  /// ISO code of the country whose dialing code goes before the number.
+  String _dialCountry = defaultDialCountry;
+
   RequestType _type = RequestType.enquiry;
   ContactMethod _method = ContactMethod.email;
   String? _service;
@@ -166,7 +170,7 @@ class _EnquiryFormState extends State<EnquiryForm> {
       contact: EnquiryContact(
         name: signedIn ? null : _name.text,
         email: signedIn ? null : _email.text,
-        phone: _phone.text,
+        phone: toE164(_dialCountry, _phone.text),
       ),
       consentAccepted: _consent,
     );
@@ -346,31 +350,47 @@ class _EnquiryFormState extends State<EnquiryForm> {
                 setState(() => _method = value ?? ContactMethod.email),
           ),
           gap,
-          TextFormField(
-            key: const Key('phone'),
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.telephoneNumber],
-            decoration: InputDecoration(
-              labelText: _method.needsPhone
-                  ? 'Phone number'
-                  : 'Phone number (optional)',
-              helperText:
-                  'Include the country code, for example +263 77 123 4567.',
-            ),
-            validator: (value) {
-              final phone = EnquiryContact.normalisePhone(value);
-              if (phone == null) {
-                return _method.needsPhone
-                    ? 'Enter a phone number so they can reach you by ${_method.label.toLowerCase()}'
-                    : null;
-              }
-              if (!_phonePattern.hasMatch(phone)) {
-                return 'Enter the number with its country code, for example +263 77 123 4567';
-              }
-              return _apiError('guest_contact.phone', 'Phone number');
-            },
+          // The country's flag and dialing code, then the number as it is
+          // dialled at home. The API gets one E.164 number (see [toE164]).
+          // With large text the code sits above the number, so the number
+          // keeps the full width to type in.
+          _PhoneRow(
+            stacked: MediaQuery.textScalerOf(context).scale(10) > 13,
+            children: [
+              _DialCodeButton(
+                country: _dialCountry,
+                onPicked: (iso) => setState(() => _dialCountry = iso),
+              ),
+              TextFormField(
+                key: const Key('phone'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                decoration: InputDecoration(
+                  labelText: _method.needsPhone
+                      ? 'Phone number'
+                      : 'Phone number (optional)',
+                  helperText:
+                      'Choose your country, then type your number, for '
+                      'example 077 123 4567.',
+                  helperMaxLines: 4,
+                  errorMaxLines: 4,
+                ),
+                validator: (value) {
+                  final phone = toE164(_dialCountry, value);
+                  if (phone == null) {
+                    return _method.needsPhone
+                        ? 'Enter a phone number so they can reach you by ${_method.label.toLowerCase()}'
+                        : null;
+                  }
+                  if (!_phonePattern.hasMatch(phone)) {
+                    return 'Enter a valid phone number, for example 077 123 4567';
+                  }
+                  return _apiError('guest_contact.phone', 'Phone number');
+                },
+              ),
+            ],
           ),
           gap,
           TextFormField(
@@ -450,6 +470,100 @@ class _EnquiryFormState extends State<EnquiryForm> {
             child: Text(_sending ? 'Sending…' : widget.submitLabel),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The dialing code and the number: side by side, or with the code above
+/// the number when [stacked].
+class _PhoneRow extends StatelessWidget {
+  const _PhoneRow({required this.stacked, required this.children});
+
+  final bool stacked;
+
+  /// The dialing code button, then the number field.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final [code, number] = children;
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(alignment: AlignmentDirectional.centerStart, child: code),
+          const SizedBox(height: Space.x2),
+          number,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        code,
+        const SizedBox(width: Space.x2),
+        Expanded(child: number),
+      ],
+    );
+  }
+}
+
+/// The flag and dialing code in front of the phone number. Opens a
+/// searchable list of every country: flag, dialing code and name, found by
+/// name, ISO code or dialing code.
+class _DialCodeButton extends StatelessWidget {
+  const _DialCodeButton({required this.country, required this.onPicked});
+
+  /// ISO code of the country shown.
+  final String country;
+  final ValueChanged<String> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final current =
+        dialCountryOf(country) ?? dialCountryOf(defaultDialCountry)!;
+
+    Future<void> open() async {
+      final picked = await showSelectSheet<String>(
+        context,
+        title: 'Country dialing code',
+        selected: current.iso,
+        options: [
+          for (final c in dialCountries)
+            SelectOption(
+              c.iso,
+              '${flagEmoji(c.iso)}  +${c.dial}  ${c.name}',
+              keywords: '${c.iso} ${c.dial}',
+            ),
+        ],
+      );
+      if (picked != null) onPicked(picked);
+    }
+
+    return Semantics(
+      button: true,
+      label: 'Country dialing code, ${current.name}, plus ${current.dial}',
+      excludeSemantics: true,
+      child: InkWell(
+        key: const Key('phone-country'),
+        onTap: open,
+        borderRadius: BorderRadius.circular(Radii.md),
+        child: IntrinsicWidth(
+          child: InputDecorator(
+            decoration: const InputDecoration(labelText: 'Code'),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${flagEmoji(current.iso)} +${current.dial}',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
