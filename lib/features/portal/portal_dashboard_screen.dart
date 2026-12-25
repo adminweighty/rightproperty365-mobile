@@ -1476,9 +1476,11 @@ class _Workspace extends StatelessWidget {
                 children: [
                   Icon(group.icon, size: 18, color: c.subtle),
                   const SizedBox(width: Space.x2),
-                  Text(
-                    group.label,
-                    style: text.titleSmall?.copyWith(color: c.muted),
+                  Flexible(
+                    child: Text(
+                      group.label,
+                      style: text.titleSmall?.copyWith(color: c.muted),
+                    ),
                   ),
                 ],
               ),
@@ -1494,7 +1496,12 @@ class _Workspace extends StatelessWidget {
                 size: 16,
               ),
               title: Text(page.label),
-              trailing: const Icon(Icons.chevron_right),
+              subtitle: page.external
+                  ? const Text('Opens in your browser')
+                  : null,
+              trailing: Icon(
+                page.external ? Icons.open_in_new : Icons.chevron_right,
+              ),
               onTap: () => page.open(context),
             ),
         ],

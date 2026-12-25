@@ -779,7 +779,8 @@ class _ApplicationFormState extends State<_ApplicationForm> {
       default:
         return titled(
           Text(
-            'This question can be answered on the website.',
+            'This question can be answered on the website. Apply there '
+            'instead: what you entered here is not carried over.',
             style: text.bodyMedium,
           ),
         );

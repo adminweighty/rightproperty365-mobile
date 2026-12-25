@@ -264,6 +264,10 @@ node tool/faq-gen.js <path to the website repo> assets/faq/faq.json
 
 A short stay's public page shows "Availability": the next 90 nights, free or not, with the same in words. It reserves nothing. A lister opens "Statistics" on one of their listings for that listing's own figures.
 
+### What only the website does
+
+Where the app does not do something, it says so and links to the website's page (`WebsiteLink` in `lib/core/widgets/website_link.dart`), so nobody is left at a dead end (FR-043). The portal menu ends with an "On the website" heading: the lead funnel report, the contact pipeline board, books reports, detailed listing reports, and a listing's applications, hourly fees and branch. Choosing a plan and paying are always on the website.
+
 Administrators: Reports downloads each CSV in the app, Pricing packages has "Load the fees schedule", and Insights has "Notification health".
 
 - **What shows comes from the dashboard.** `GET /v1/me/dashboard` decides the "Your work" tiles on the Account tab: Documents to sign and My signature for everyone signed in, Leases when `capabilities.creates_leases`, a Team tile per organisation with `can_manage_team`, and Join a team for professional accounts. The API checks every action again.

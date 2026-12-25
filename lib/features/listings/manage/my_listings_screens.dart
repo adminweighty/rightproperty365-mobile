@@ -152,7 +152,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                     (ExpiryState.expired, _) => 'No listings have expired.',
                     (_, final String s) =>
                       'No ${listingStatusLabel(s).toLowerCase()} listings.',
-                    _ => 'You have no listings yet. Add one on the website.',
+                    _ => 'You have no listings yet.',
                   }, style: text.bodyLarge),
                 if (page.items.isEmpty &&
                     AppScope.of(context).auth.user?.pinnedToBranch == true)

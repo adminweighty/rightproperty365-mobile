@@ -274,6 +274,15 @@ Future<LinkTarget> resolveNotificationLink(
     case ('agent', 'contacts', 2):
       final all = await books();
       return all == null ? website : InApp(Routes.contacts, extra: all);
+    case ('agent', 'team', _):
+      try {
+        final teams = (await services.workspace.load()).teamsToManage;
+        return teams.length == 1
+            ? InApp(Routes.team(teams.single.id))
+            : website;
+      } on ApiFailure {
+        return website;
+      }
     case ('account', 'notifications', _):
       return const InApp(Routes.notifications);
     case ('account', null, _):

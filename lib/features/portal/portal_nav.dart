@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/website_link.dart';
 import '../auth/data/auth_models.dart';
 import '../contacts/contacts_screens.dart';
 import '../directory/presentation/my_profiles_screen.dart';
@@ -32,6 +34,7 @@ class PortalPage {
     required this.icon,
     required this.label,
     required this.open,
+    this.external = false,
   });
 
   /// Stable, for keys: `portal-nav-$id`.
@@ -39,6 +42,9 @@ class PortalPage {
   final IconData icon;
   final String label;
   final void Function(BuildContext context) open;
+
+  /// Opens the website in the browser, not a screen of the app.
+  final bool external;
 }
 
 /// A heading of the portal's navigation with its pages.
@@ -49,6 +55,8 @@ class PortalGroup {
   final IconData icon;
   final List<PortalPage> pages;
 }
+
+const websiteGroupLabel = 'On the website';
 
 /// The portal's pages under the website's headings (Leads, Listings,
 /// Lettings, Documents, Business), listing only the pages the app has and
@@ -68,6 +76,14 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
     icon: icon,
     label: label,
     open: (context) => context.push(route, extra: extra),
+  );
+
+  PortalPage web(String id, String label, String path) => PortalPage(
+    id: 'web-$id',
+    icon: Icons.open_in_new,
+    label: label,
+    external: true,
+    open: (context) => AppScope.of(context).openLink(websiteUri(path)),
   );
 
   final groups = [
@@ -243,6 +259,22 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           Routes.invoices,
         ),
     ]),
+    // What the app does not do (FR-043): said plainly, with the page.
+    PortalGroup(websiteGroupLabel, Icons.open_in_new, [
+      if (hasBooks) ...[
+        web('funnel', 'Lead funnel report', '/agent/requests/funnel'),
+        web('pipeline', 'Contact pipeline board', '/agent/contacts/pipeline'),
+        web('books-reports', 'Books reports', '/agent/books/reports'),
+      ],
+      if (work.statisticsOrganisations.isNotEmpty)
+        web('analytics', 'Detailed listing reports', '/agent/analytics'),
+      if (work.managesListings)
+        web(
+          'listing-extras',
+          'Applications, fees and branch of a listing',
+          '/agent/listings',
+        ),
+    ]),
   ];
   return [
     for (final g in groups)
@@ -334,6 +366,9 @@ class PortalDrawer extends StatelessWidget {
                   key: Key('portal-nav-${page.id}'),
                   leading: Icon(page.icon),
                   title: Text(page.label),
+                  subtitle: page.external
+                      ? const Text('Opens in your browser')
+                      : null,
                   onTap: () => go(page.open),
                 ),
             ],

@@ -268,7 +268,8 @@ class ApiAuthRepository implements AuthRepository {
         ),
         'SOLE_OWNER' => failure.withMessage(
           'You are the only owner of an organisation that still has members. '
-          'Make another member an owner, or remove the members, on the website first.',
+          'Remove the members first (Team, in the portal), or make another '
+          'member an owner on the website.',
         ),
         'ADMIN_ACCOUNT_CANNOT_SELF_DELETE' => failure.withMessage(
           'An account with a platform role cannot be deleted here. Ask a Super Administrator.',

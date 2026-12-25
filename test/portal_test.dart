@@ -285,6 +285,7 @@ void main() {
         'Lettings',
         'Documents',
         'Business',
+        'On the website',
       ]);
       final agent = Workspace.fromJson({
         'organisations': [organisationJson(role: 'AGENT')],

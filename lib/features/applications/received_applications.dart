@@ -6,8 +6,8 @@ import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
-import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/website_link.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
 import '../appointments/appointment_screens.dart' show askForText;
@@ -167,14 +167,23 @@ class _ReceivedApplicationsScreenState
                         ),
                     const SizedBox(height: Space.x4),
                     Text(
-                      'Application forms are built and attached to listings on the website.',
+                      'Application forms are built under Forms in the app. '
+                      'Taking applications on a listing, and choosing its '
+                      'form, is switched on from the listing on the website.',
                       style: text.bodySmall,
                     ),
-                    TextButton(
-                      onPressed: () => AppScope.of(context).openLink(
-                        Uri.parse('${AppConfig.webBaseUrl}/agent/forms'),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        key: const Key('applications-forms'),
+                        onPressed: () => context.push(Routes.forms),
+                        child: const Text('Open your forms'),
                       ),
-                      child: const Text('Open the form builder on the website'),
+                    ),
+                    const WebsiteLink(
+                      'Open your listings on the website',
+                      '/agent/listings',
+                      key: Key('applications-intake-web'),
                     ),
                   ],
                 );
@@ -402,11 +411,17 @@ class _ReceivedApplicationScreenState extends State<ReceivedApplicationScreen> {
               ],
               if (a.rendered.any(
                 (s) => s.fields.any((f) => f.files.isNotEmpty),
-              ))
+              )) ...[
                 Text(
                   'Files open on the website, where each opening is recorded.',
                   style: text.bodySmall,
                 ),
+                WebsiteLink(
+                  'Open this application on the website',
+                  '/agent/applications/${Uri.encodeComponent(a.id)}',
+                  key: const Key('application-files-web'),
+                ),
+              ],
               const SizedBox(height: Space.x4),
               const SectionHeading('Internal notes'),
               const SizedBox(height: Space.x2),

@@ -6,6 +6,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/website_link.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/searchable_select.dart';
@@ -791,6 +792,11 @@ class _ReceivedViewState extends State<_ReceivedView> {
                   'One reply per review, published at once. A reply can be '
                   'changed for 7 days, on the website.',
                   style: text.bodySmall,
+                ),
+                const WebsiteLink(
+                  'Change a reply on the website',
+                  '/agent/reviews',
+                  key: Key('reviews-reply-web'),
                 ),
                 const SizedBox(height: Space.x3),
                 for (final e in items)

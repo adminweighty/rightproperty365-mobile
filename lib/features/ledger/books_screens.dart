@@ -9,6 +9,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/website_link.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
@@ -971,6 +972,11 @@ class _LedgerEntryScreenState extends State<LedgerEntryScreen> {
                     ),
                   ),
                 Text('Open receipts on the website.', style: text.bodySmall),
+                const WebsiteLink(
+                  'Open the books on the website',
+                  '/agent/books',
+                  key: Key('receipts-web'),
+                ),
               ],
               if (d.notes.isNotEmpty) ...[
                 const SizedBox(height: Space.x4),

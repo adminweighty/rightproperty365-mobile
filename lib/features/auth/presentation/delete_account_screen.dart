@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/website_link.dart';
+
 import '../../../app/app_scope.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
@@ -56,6 +58,11 @@ class AccountManagementScreen extends StatelessWidget {
           Text(
             'Your name is changed on the website for now.',
             style: text.bodyMedium,
+          ),
+          const WebsiteLink(
+            'Change your name on the website',
+            '/account',
+            key: Key('account-name-web'),
           ),
           const SizedBox(height: Space.x6),
           ListTile(

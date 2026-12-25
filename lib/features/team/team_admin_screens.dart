@@ -4,6 +4,7 @@ import '../../app/app_scope.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/website_link.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
@@ -286,6 +287,11 @@ class _BranchesScreenState extends State<BranchesScreen> {
             Text(
               'To tie a listing to a branch, open the listing on the website.',
               style: text.bodySmall,
+            ),
+            const WebsiteLink(
+              'Open your listings on the website',
+              '/agent/listings',
+              key: Key('branch-listings-web'),
             ),
           ],
         ),

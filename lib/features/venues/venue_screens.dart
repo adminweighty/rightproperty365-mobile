@@ -10,6 +10,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../../core/market_time.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/website_link.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
@@ -706,8 +707,15 @@ class _HostedVenueBookingsScreenState extends State<HostedVenueBookingsScreen> {
                         ),
                     const SizedBox(height: Space.x4),
                     Text(
-                      'Rates, opening hours and fees are set on the website; proposing another time is there too.',
+                      'Rates and opening hours are set on the listing, under '
+                      'Your listings. Taxes and fees, and proposing another '
+                      'time, are on the website.',
                       style: text.bodySmall,
+                    ),
+                    const WebsiteLink(
+                      'Open hourly bookings on the website',
+                      '/agent/venue-bookings',
+                      key: Key('venue-bookings-web'),
                     ),
                   ],
                 );

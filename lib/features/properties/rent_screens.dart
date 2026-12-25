@@ -7,6 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
 import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/website_link.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
@@ -970,6 +971,11 @@ class _RecordReceiptScreenState extends State<RecordReceiptScreen> {
               'It goes to the oldest unpaid dues first. To split it '
               'differently, record it on the website.',
               style: text.bodySmall,
+            ),
+            WebsiteLink(
+              'Open this tenancy on the website',
+              '/agent/tenancies/${Uri.encodeComponent(widget.tenancy.id)}',
+              key: const Key('receipt-split-web'),
             ),
             const SizedBox(height: Space.x2),
             Text(receiptNotice, style: text.bodySmall),

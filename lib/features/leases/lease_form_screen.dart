@@ -1,7 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
@@ -279,12 +281,15 @@ class _LeaseFormScreenState extends State<LeaseFormScreen> {
         }),
         builder: (context, choices) {
           if (choices.templates.isEmpty) {
-            return const MessageView(
+            return MessageView(
               icon: Icons.description_outlined,
               title: 'No lease templates yet',
               body:
-                  'There are no published templates for your country yet. Copy a sample '
-                  'template on the website, change it and publish it, then draft the lease here.',
+                  'There are no published templates for your country yet. '
+                  'Copy a sample template under Lease templates, change it '
+                  'and publish it, then draft the lease here.',
+              actionLabel: 'Open lease templates',
+              onAction: () => context.push(Routes.leaseTemplates),
             );
           }
           return _formBody(context, choices);
