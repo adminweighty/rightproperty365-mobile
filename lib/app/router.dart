@@ -41,6 +41,7 @@ import '../features/team/team_screen.dart';
 import '../features/directory/presentation/directory_screens.dart';
 import '../features/directory/presentation/profile_screen.dart';
 import '../features/listings/data/listing.dart';
+import '../features/directory/presentation/my_profiles_screen.dart';
 import '../features/tradesmen/my_services_screen.dart';
 import '../features/tradesmen/tradesmen_screens.dart';
 import '../features/listings/presentation/home_screen.dart';
@@ -241,6 +242,7 @@ abstract final class Routes {
 
   /// "List My Services in the Tradesmen Directory".
   static const myServices = '/my-services';
+  static const myProfiles = '/my-profiles';
 
   static String directoryKind(DirectoryKind kind) => '/profiles/${kind.slug}';
   static String profile(Profile profile) =>
@@ -369,12 +371,24 @@ GoRouter buildRouter() => GoRouter(
     ),
     GoRoute(
       path: '/venues',
-      builder: (context, state) =>
-          VenuesScreen(query: state.uri.queryParameters['q'] ?? ''),
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return VenuesScreen(
+          query: q['q'] ?? '',
+          propertyType: q['property_type'],
+          country: q['country'],
+          region: q['region'],
+          city: q['city'],
+        );
+      },
     ),
     GoRoute(
       path: '/my-services',
       builder: (context, state) => const MyServicesScreen(),
+    ),
+    GoRoute(
+      path: '/my-profiles',
+      builder: (context, state) => const MyProfilesScreen(),
     ),
     GoRoute(
       path: '/profiles/:kind',

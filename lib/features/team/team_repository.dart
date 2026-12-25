@@ -6,7 +6,7 @@ import '../../core/branch.dart';
 String teamRoleLabel(String role) => switch (role) {
   'OWNER' => 'Agency Principal',
   'MANAGER' => 'Agency Administrator',
-  'AGENT' => 'Estate Agent',
+  'AGENT' => 'Independent Agent',
   'STAFF' => 'Agency Staff',
   _ => role,
 };

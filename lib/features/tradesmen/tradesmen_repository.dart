@@ -327,13 +327,20 @@ class TradesmanBusiness {
     required this.name,
     required this.description,
     required this.country,
-    required this.cityName,
+    this.city = '',
+    this.cityName = '',
     this.regionName = '',
   });
 
   final String name;
   final String description;
   final String country;
+
+  /// A town picked from the API's places (its code). When set, the typed
+  /// names are not sent.
+  final String city;
+
+  /// A town the list does not have, as typed, with its province.
   final String cityName;
   final String regionName;
 
@@ -341,8 +348,12 @@ class TradesmanBusiness {
     'name': name.trim(),
     'description': description.trim(),
     'country': country,
-    'city_name': cityName.trim(),
-    if (regionName.trim().isNotEmpty) 'region_name': regionName.trim(),
+    if (city.isNotEmpty)
+      'city': city
+    else ...{
+      'city_name': cityName.trim(),
+      if (regionName.trim().isNotEmpty) 'region_name': regionName.trim(),
+    },
   };
 
   /// The checks made before asking the API, keyed by the form's field.
@@ -365,7 +376,7 @@ class TradesmanBusiness {
     }
     if (country.isEmpty) {
       out['country'] = 'Choose the country you work in.';
-    } else if (cityName.trim().isEmpty) {
+    } else if (city.isEmpty && cityName.trim().isEmpty) {
       out['city'] = 'Enter your city or town.';
     }
     return out;
@@ -472,6 +483,23 @@ class TradesmenRepository {
           (
             code: '${r['code']}',
             label: r['label'] as String? ?? '${r['code']}',
+          ),
+    ];
+  }
+
+  /// The towns of [country] the API knows, in its order, each with the
+  /// code of its province. Empty when it has none for that country.
+  Future<List<({String code, String label, String? region})>> cities(
+    String country,
+  ) async {
+    final body = (await _api.get('/v1/reference/cities')).body;
+    return [
+      for (final r in (body['items'] as List?) ?? const [])
+        if (r is Map<String, dynamic> && r['market_code'] == country)
+          (
+            code: '${r['code']}',
+            label: r['label'] as String? ?? '${r['code']}',
+            region: r['parent_code'] as String?,
           ),
     ];
   }

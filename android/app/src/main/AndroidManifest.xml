@@ -39,8 +39,9 @@
 
             <!-- Website links open the app instead of the website (Android App
                  Links): email links (/verify-email, /reset-password, /sign/,
-                 /invitations/), listings, directory profiles, applying, and the
-                 account and work areas (applications, bookings, notifications).
+                 /invitations/, /confirm-email-change), listings, directory
+                 profiles, Tradesmen, Venues, applying, and the account and work
+                 areas (applications, bookings, notifications).
                  Android only does this without asking once the website serves
                  /.well-known/assetlinks.json for this app (see README). The
                  hosts must match the backend's WEB_BASE_URL. A path the app has
@@ -64,6 +65,8 @@
                 <data android:pathPrefix="/agent/"/>
                 <data android:path="/developments"/>
                 <data android:pathPrefix="/developments/"/>
+                <data android:path="/tradesmen"/>
+                <data android:path="/venues"/>
             </intent-filter>
 
             <!-- App-only links, for example rightproperty365://app/verify-email?token=...

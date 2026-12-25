@@ -109,7 +109,7 @@ Map<String, dynamic> invitationJson(String email) => {
   'id': 'inv-1',
   'email': email,
   'role': 'AGENT',
-  'role_label': 'Estate Agent',
+  'role_label': 'Independent Agent',
   'job_title': null,
   'status': 'PENDING',
   'invited_by': {'user_id': 'u-owner', 'name': 'Rudo Moyo'},
@@ -389,7 +389,7 @@ void main() {
 
       expect(find.text('Sample Estates'), findsOneWidget);
       expect(find.text('Rudo Moyo (you)'), findsOneWidget);
-      expect(find.text('Estate Agent'), findsOneWidget);
+      expect(find.text('Independent Agent'), findsOneWidget);
       expect(find.text('3 open enquiries'), findsNWidgets(2));
       // The principal cannot be changed; the others can.
       expect(find.byKey(const Key('member-menu-u-owner')), findsNothing);
@@ -474,7 +474,7 @@ void main() {
           'invitation': {
             'organisation': {'name': 'Sample Estates', 'kind': 'AGENCY'},
             'role': 'AGENT',
-            'role_label': 'Estate Agent',
+            'role_label': 'Independent Agent',
             'job_title': null,
             'invited_by_name': 'Rudo Moyo',
             'email_masked': 't•••@example.test',
@@ -488,7 +488,7 @@ void main() {
             'kind': 'AGENCY',
           },
           'role': 'AGENT',
-          'role_label': 'Estate Agent',
+          'role_label': 'Independent Agent',
           'profile': null,
         },
       });
@@ -497,7 +497,9 @@ void main() {
       await settle(tester);
 
       expect(
-        find.textContaining('Rudo Moyo invites you to join as Estate Agent'),
+        find.textContaining(
+          'Rudo Moyo invites you to join as Independent Agent',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('invitation-accept')));

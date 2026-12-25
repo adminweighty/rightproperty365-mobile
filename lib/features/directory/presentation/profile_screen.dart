@@ -157,7 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: TextButton.icon(
                 onPressed: () => context.push(Routes.profileRef(agency)),
                 icon: const Icon(Icons.business_outlined),
-                label: Text('${Terms.estateAgent} at ${agency.name}'),
+                label: Text('${Terms.independentAgent} at ${agency.name}'),
               ),
             ),
           ],
@@ -212,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           if (agents.isNotEmpty) ...[
             const SizedBox(height: Space.x6),
-            const SectionHeading(Terms.estateAgents),
+            const SectionHeading(Terms.independentAgents),
             const SizedBox(height: Space.x3),
             for (final agent in agents)
               Padding(

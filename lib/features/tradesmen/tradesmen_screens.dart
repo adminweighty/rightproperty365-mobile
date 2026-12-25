@@ -10,6 +10,7 @@ import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/searchable_select.dart';
 import '../directory/data/business_enquiry_repository.dart';
+import '../directory/presentation/widgets/profile_widgets.dart';
 import '../enquiries/presentation/enquiry_form.dart';
 import '../listings/data/listing.dart';
 import '../listings/presentation/widgets/listing_card.dart';
@@ -516,37 +517,6 @@ class _TradesmenScreenState extends State<TradesmenScreen> {
   }
 }
 
-/// Initials on the brand gradient.
-class _Avatar extends StatelessWidget {
-  const _Avatar(this.initials);
-
-  final String initials;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return ExcludeSemantics(
-      child: Container(
-        width: 48,
-        height: 48,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: brandGradient(c),
-          borderRadius: BorderRadius.circular(Radii.md),
-        ),
-        child: Text(
-          initials,
-          style: TextStyle(
-            color: c.onBrand,
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// One tradesman in the list: name, place, badges and what they offer.
 class TradesmanCard extends StatelessWidget {
   const TradesmanCard({
@@ -579,7 +549,7 @@ class TradesmanCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Avatar(t.initials),
+            ProfileAvatar.named(name: t.name, logoUrl: t.logoUrl),
             const SizedBox(width: Space.x3),
             Expanded(
               child: Column(
@@ -687,7 +657,7 @@ class _TradesmanProfileScreenState extends State<TradesmanProfileScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Avatar(t.initials),
+                  ProfileAvatar.named(name: t.name, logoUrl: t.logoUrl),
                   const SizedBox(width: Space.x3),
                   Expanded(
                     child: Semantics(
@@ -860,9 +830,22 @@ class _TradesmanEnquiryScreenState extends State<TradesmanEnquiryScreen> {
 /// Venues: halls, showrooms and spaces booked by the hour
 /// (`GET /v1/listings?rental=venue`).
 class VenuesScreen extends StatefulWidget {
-  const VenuesScreen({super.key, this.query = ''});
+  const VenuesScreen({
+    super.key,
+    this.query = '',
+    this.propertyType,
+    this.country,
+    this.region,
+    this.city,
+  });
 
   final String query;
+
+  /// Filters to start with, as the website's /venues link carries them.
+  final String? propertyType;
+  final String? country;
+  final String? region;
+  final String? city;
 
   @override
   State<VenuesScreen> createState() => _VenuesScreenState();
@@ -879,11 +862,77 @@ class _VenuesScreenState extends State<VenuesScreen> {
   int _asked = 0;
   bool _started = false;
 
+  /// The filters: the kind of space and the place. The lists come from the
+  /// API; without them the search field still works.
+  late String? _type = widget.propertyType;
+  late String? _country = widget.country?.toUpperCase();
+  late String? _region = widget.region;
+  late String? _city = widget.city;
+  late bool _showFilters = _filterCount > 0;
+  List<({String code, String label})> _types = const [];
+  List<({String code, String name})> _countries = const [];
+  List<({String code, String label})> _regions = const [];
+  List<({String code, String label, String? region})> _cities = const [];
+
+  int get _filterCount =>
+      [_type, _country, _region, _city].where((v) => v != null).length;
+
+  /// The towns offered: those of the chosen province, or all the country's.
+  List<({String code, String label, String? region})> get _citiesShown => [
+    for (final c in _cities)
+      if (_region == null || c.region == _region) c,
+  ];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    final services = AppScope.of(context);
+    services.listingSearch.venueTypes().then((list) {
+      if (mounted) setState(() => _types = list);
+    }, onError: (Object _) {});
+    services.tradesmen.countries().then((list) {
+      if (mounted) setState(() => _countries = list);
+    }, onError: (Object _) {});
+    _search();
+    if (_country case final code?) _loadPlaces(code);
+  }
+
+  Future<void> _chooseCountry(String? code) async {
+    _country = code;
+    _region = null;
+    _city = null;
+    _regions = const [];
+    _cities = const [];
+    _search();
+    if (code != null) await _loadPlaces(code);
+  }
+
+  /// The provinces and towns of [code], for the two place fields.
+  Future<void> _loadPlaces(String code) async {
+    final places = AppScope.of(context).tradesmen;
+    try {
+      final regions = await places.regions(code);
+      if (mounted && _country == code) setState(() => _regions = regions);
+    } catch (_) {
+      // No provinces: the country alone narrows the list.
+    }
+    try {
+      final cities = await places.cities(code);
+      if (mounted && _country == code) setState(() => _cities = cities);
+    } catch (_) {
+      // No towns either.
+    }
+  }
+
+  void _clearFilters() {
+    _type = null;
+    _country = null;
+    _region = null;
+    _city = null;
+    _regions = const [];
+    _cities = const [];
     _search();
   }
 
@@ -904,8 +953,14 @@ class _VenuesScreenState extends State<VenuesScreen> {
       }
     });
     try {
-      final page = await AppScope.of(context).listingSearch
-          .venues(query: _q.text, page: more ? _page + 1 : 1);
+      final page = await AppScope.of(context).listingSearch.venues(
+        query: _q.text,
+        propertyType: _type,
+        country: _country,
+        region: _region,
+        city: _city,
+        page: more ? _page + 1 : 1,
+      );
       if (!mounted || asked != _asked) return;
       setState(() {
         _items.addAll(page.listings);
@@ -958,6 +1013,106 @@ class _VenuesScreenState extends State<VenuesScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: Space.x2),
+            Wrap(
+              spacing: Space.x2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  key: const Key('venues-filters'),
+                  onPressed: () => setState(() => _showFilters = !_showFilters),
+                  icon: Icon(_showFilters ? Icons.expand_less : Icons.tune),
+                  label: Text(
+                    _filterCount == 0
+                        ? 'Kind of space and place'
+                        : 'Kind of space and place ($_filterCount chosen)',
+                  ),
+                ),
+                if (_filterCount > 0)
+                  TextButton(
+                    key: const Key('venues-clear'),
+                    onPressed: _clearFilters,
+                    child: const Text('Clear'),
+                  ),
+              ],
+            ),
+            if (_showFilters) ...[
+              const SizedBox(height: Space.x2),
+              KeyedSubtree(
+                key: ValueKey('venue-type-$_type-${_types.length}'),
+                child: SearchableSelectField<String>(
+                  key: const Key('venues-type'),
+                  label: 'Kind of space',
+                  anyLabel: 'Any kind',
+                  value: _type,
+                  options: [
+                    for (final t in _types) SelectOption(t.code, t.label),
+                  ],
+                  onChanged: (code) {
+                    _type = code;
+                    _search();
+                  },
+                ),
+              ),
+              const SizedBox(height: Space.x3),
+              KeyedSubtree(
+                key: ValueKey('venue-country-$_country-${_countries.length}'),
+                child: SearchableSelectField<String>(
+                  key: const Key('venues-country'),
+                  label: 'Country',
+                  anyLabel: 'Any country',
+                  value: _country,
+                  options: [
+                    for (final x in _countries)
+                      SelectOption(x.code, x.name, keywords: x.code),
+                  ],
+                  onChanged: _chooseCountry,
+                ),
+              ),
+              if (_regions.isNotEmpty) ...[
+                const SizedBox(height: Space.x3),
+                KeyedSubtree(
+                  key: ValueKey('venue-region-$_country-$_region'),
+                  child: SearchableSelectField<String>(
+                    key: const Key('venues-region'),
+                    label: 'Province or region',
+                    anyLabel: 'Anywhere in the country',
+                    value: _region,
+                    options: [
+                      for (final r in _regions) SelectOption(r.code, r.label),
+                    ],
+                    onChanged: (code) {
+                      _region = code;
+                      // A town of another province no longer fits.
+                      if (!_citiesShown.any((c) => c.code == _city)) {
+                        _city = null;
+                      }
+                      _search();
+                    },
+                  ),
+                ),
+              ],
+              if (_citiesShown.isNotEmpty) ...[
+                const SizedBox(height: Space.x3),
+                KeyedSubtree(
+                  key: ValueKey('venue-city-$_country-$_region-$_city'),
+                  child: SearchableSelectField<String>(
+                    key: const Key('venues-city'),
+                    label: 'City or town',
+                    anyLabel: 'Any town',
+                    value: _city,
+                    options: [
+                      for (final c in _citiesShown)
+                        SelectOption(c.code, c.label),
+                    ],
+                    onChanged: (code) {
+                      _city = code;
+                      _search();
+                    },
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: Space.x4),
             if (_error != null)
               MessageView(
@@ -983,9 +1138,9 @@ class _VenuesScreenState extends State<VenuesScreen> {
                 key: const Key('venues-empty'),
                 icon: Icons.meeting_room_outlined,
                 title: 'No venues match',
-                body: _q.text.trim().isEmpty
+                body: _q.text.trim().isEmpty && _filterCount == 0
                     ? 'No venues are listed at the moment. Please look again soon.'
-                    : 'Try another place or word.',
+                    : 'Try another place, kind of space or word.',
               )
             else ...[
               Semantics(

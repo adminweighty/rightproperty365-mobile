@@ -435,7 +435,7 @@ class _HeroState extends State<_Hero> {
                 Reveal(
                   index: 1,
                   child: Text(
-                    'Homes, commercial space and land from verified Estate Agents, Landlords and Property Sellers across Zimbabwe.',
+                    'Homes, commercial space and land from verified Independent Agents, Landlords and Property Sellers across Zimbabwe.',
                     style: text.bodyLarge?.copyWith(color: c.onBrand),
                   ),
                 ),

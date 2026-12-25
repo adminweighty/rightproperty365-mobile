@@ -396,7 +396,7 @@ class _AdminRoutingExceptionsScreenState
         const SizedBox(height: Space.x1),
         const Text(
           'Only organisations of the request\'s country with an active owner, '
-          'manager or estate agent are listed. They get the request in their '
+          'manager or independent agent are listed. They get the request in their '
           'inbox and are notified; the customer is not emailed again.',
         ),
         const SizedBox(height: Space.x3),

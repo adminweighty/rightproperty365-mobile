@@ -155,7 +155,10 @@ void main() {
       });
       await pumpInApp(tester, test, const TeamScreen(organisationId: 'org-1'));
       await settle(tester);
-      expect(find.text('Estate Agent · Branch: Harare North'), findsOneWidget);
+      expect(
+        find.text('Independent Agent · Branch: Harare North'),
+        findsOneWidget,
+      );
     });
   });
 

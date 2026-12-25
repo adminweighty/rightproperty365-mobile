@@ -121,9 +121,13 @@ class ApiListingSearch {
   }
 
   /// One page of the hourly-bookable venues (`rental=venue`, API 0.68.0),
-  /// narrowed by [query].
+  /// narrowed by [query], the kind of space and the place.
   Future<({List<Listing> listings, int total, int totalPages})> venues({
     String query = '',
+    String? propertyType,
+    String? country,
+    String? region,
+    String? city,
     int page = 1,
     int pageSize = 12,
   }) async {
@@ -133,6 +137,10 @@ class ApiListingSearch {
         queryParameters: {
           'rental': 'venue',
           if (query.trim().isNotEmpty) 'q': query.trim(),
+          'property_type': ?propertyType,
+          'country': ?country,
+          'region': ?region,
+          'city': ?city,
           'page': '$page',
           'page_size': '$pageSize',
         },
@@ -147,6 +155,20 @@ class ApiListingSearch {
       total: (body['total'] as num?)?.toInt() ?? listings.length,
       totalPages: (body['total_pages'] as num?)?.toInt() ?? 1,
     );
+  }
+
+  /// The kinds of space that can be hired by the hour: the property types
+  /// the API marks `hourly_bookable`, in its order.
+  Future<List<({String code, String label})>> venueTypes() async {
+    final body = (await _api.get('/v1/reference/property_types')).body;
+    return [
+      for (final t in (body['items'] as List?) ?? const [])
+        if (t is Map<String, dynamic> && t['hourly_bookable'] == true)
+          (
+            code: '${t['code']}',
+            label: t['label'] as String? ?? '${t['code']}',
+          ),
+    ];
   }
 
   /// One public listing, or null when it is not public (404 / 410).

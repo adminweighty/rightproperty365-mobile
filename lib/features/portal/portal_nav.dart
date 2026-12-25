@@ -7,6 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../core/widgets/brand.dart';
 import '../auth/data/auth_models.dart';
 import '../contacts/contacts_screens.dart';
+import '../directory/presentation/my_profiles_screen.dart';
 import '../tradesmen/my_services_screen.dart';
 import '../workspace/workspace.dart';
 
@@ -183,6 +184,13 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           Icons.handyman_outlined,
           myServicesTitle,
           Routes.myServices,
+        ),
+      if (mayListServices(user))
+        page(
+          'my-profiles',
+          Icons.image_outlined,
+          myProfilesTitle,
+          Routes.myProfiles,
         ),
       if (work.receivesInvoices)
         page(

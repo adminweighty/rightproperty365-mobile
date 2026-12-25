@@ -33,6 +33,7 @@ import '../features/properties/rent_repository.dart';
 import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
+import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
 import '../features/venues/venue_repository.dart';
 import '../features/listings/data/api_listing_repository.dart';
@@ -96,6 +97,7 @@ class AppServices {
     required this.pickApplicationFile,
     required this.venues,
     required this.tradesmen,
+    required this.myProfiles,
     required this.ledger,
     required this.properties,
     required this.rent,
@@ -138,6 +140,9 @@ class AppServices {
 
   /// The Tradesmen directory and the person's own listing in it.
   final TradesmenRepository tradesmen;
+
+  /// The directory profiles the person manages, and their logos.
+  final MyProfilesRepository myProfiles;
 
   /// The organisation's (or direct owner's) own books.
   final LedgerRepository ledger;

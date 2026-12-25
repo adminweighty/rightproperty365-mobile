@@ -22,7 +22,7 @@ final countries = {
 final reference = {
   'sets': {
     'account_roles': [
-      {'code': 'AGENT', 'label': 'Estate Agent'},
+      {'code': 'AGENT', 'label': 'Independent Agent'},
     ],
   },
 };
@@ -347,7 +347,7 @@ void main() {
       expect(textHas('ZAR, South Africa'), findsOne);
       expect(textHas('2 payments'), findsOne);
       // Role names from the reference data, countries when they differ.
-      expect(textHas('Estate Agent'), findsWidgets);
+      expect(textHas('Independent Agent'), findsWidgets);
       expect(textHas('ZW (Zimbabwe) 3, ZA (South Africa) 1'), findsOne);
       expect(textHas('No role'), findsWidgets);
       expect(textHas('Awaiting payment'), findsWidgets);

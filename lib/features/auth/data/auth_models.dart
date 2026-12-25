@@ -114,7 +114,7 @@ class Membership {
   /// organisation.
   final String? branchId;
 
-  /// "Agency Principal", "Estate Agent", ... The API's wording wins.
+  /// "Agency Principal", "Independent Agent", ... The API's wording wins.
   String get roleLabel =>
       apiRoleLabel ?? membershipRoleLabel(role, organisationKind);
 

@@ -25,7 +25,7 @@ enum _Side {
   seeker('I am looking for a property', 'To buy or to rent.'),
   professional(
     'I work in property, or I own property to sell or let',
-    'Estate Agents, agencies, Solicitors, Landlords, Property Sellers and other property businesses.',
+    'Independent Agents, agencies, Solicitors, Landlords, Property Sellers and other property businesses.',
   );
 
   const _Side(this.title, this.detail);

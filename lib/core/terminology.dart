@@ -2,7 +2,7 @@
 /// "Standard Real Estate User Roles"). Every role name shown in the app comes
 /// from here, so the wording is the same on every screen.
 ///
-/// Role names are written as titles: "Estate Agent", not "estate agent".
+/// Role names are written as titles: "Independent Agent", not "estate agent".
 library;
 
 abstract final class Terms {
@@ -12,10 +12,8 @@ abstract final class Terms {
   static const prospectiveTenant = 'Prospective Tenant';
 
   // Real Estate Professionals
-  static const estateAgent = 'Estate Agent';
-  static const estateAgents = 'Estate Agents';
-
-  /// The heading of the directory of agents.
+  /// The role the API calls AGENT (API 0.67.0; it was "Estate Agent").
+  static const independentAgent = 'Independent Agent';
   static const independentAgents = 'Independent Agents';
   static const salesAgent = 'Sales Agent';
   static const lettingsAgent = 'Lettings Agent';
@@ -104,18 +102,18 @@ const accountRoleGroups = [
   AccountRoleGroup('Real Estate Professionals', [
     AccountRoleOption(
       'AGENT',
-      Terms.estateAgent,
+      Terms.independentAgent,
       'Markets properties, manages enquiries and arranges viewings, for sale or to let.',
     ),
     AccountRoleOption(
       'SALES_AGENT',
       Terms.salesAgent,
-      'An Estate Agent specialising in properties for sale.',
+      'An Independent Agent specialising in properties for sale.',
     ),
     AccountRoleOption(
       'LETTINGS_AGENT',
       Terms.lettingsAgent,
-      'An Estate Agent specialising in rentals and leases.',
+      'An Independent Agent specialising in rentals and leases.',
     ),
     AccountRoleOption(
       'PROPERTY_MANAGER',
@@ -272,7 +270,7 @@ String membershipRoleLabel(String role, String organisationKind) {
   return switch (role) {
     'OWNER' => inAgency ? Terms.agencyPrincipal : 'Principal',
     'MANAGER' => inAgency ? Terms.agencyAdministrator : Terms.propertyManager,
-    'AGENT' => Terms.estateAgent,
+    'AGENT' => Terms.independentAgent,
     'STAFF' => inAgency ? Terms.agencyStaff : 'Staff',
     _ => _titleCase(role),
   };
@@ -292,7 +290,7 @@ String listingOwnerTitle({required bool forSale}) =>
 /// the directory's slug; kinds not listed keep the title from the data.
 const directoryTitles = {
   'agencies': (title: Terms.agencies, singular: Terms.agency),
-  'agents': (title: Terms.independentAgents, singular: Terms.estateAgent),
+  'agents': (title: Terms.independentAgents, singular: Terms.independentAgent),
   'developers': (title: 'Property Developers', singular: 'Property Developer'),
   'property-managers': (
     title: 'Property Managers',

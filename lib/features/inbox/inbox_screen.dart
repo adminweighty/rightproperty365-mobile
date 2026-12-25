@@ -16,7 +16,7 @@ import '../workspace/workspace.dart';
 import 'inbox_repository.dart';
 import '../../core/viewer_time.dart';
 
-/// Enquiries received by an Estate Agent, Agency Principal, Solicitor,
+/// Enquiries received by an Independent Agent, Agency Principal, Solicitor,
 /// Landlord, Property Seller or other professional.
 ///
 /// An Agency Principal or administrator can give a listing enquiry to a team

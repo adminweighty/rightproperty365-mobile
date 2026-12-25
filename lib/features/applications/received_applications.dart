@@ -27,7 +27,7 @@ const _statuses = {
 };
 
 /// Applications an organisation received: the Agency Principal and
-/// Administrator see all, an Estate Agent those for their listings.
+/// Administrator see all, an Independent Agent those for their listings.
 /// Application forms are built on the website.
 class ReceivedApplicationsScreen extends StatefulWidget {
   const ReceivedApplicationsScreen({super.key, required this.books});

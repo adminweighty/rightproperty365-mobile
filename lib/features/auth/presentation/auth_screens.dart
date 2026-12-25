@@ -95,7 +95,7 @@ class _SignedOut extends StatelessWidget {
         Text('Sign in to RightProperty365', style: text.headlineSmall),
         const SizedBox(height: Space.x2),
         Text(
-          'For Property Seekers, Estate Agents, Real Estate Agencies, Landlords and '
+          'For Property Seekers, Independent Agents, Real Estate Agencies, Landlords and '
           'Property Sellers. With an account your enquiries use your saved name and email. '
           'You can still browse and send enquiries as a guest.',
           style: text.bodyLarge?.copyWith(color: context.colors.muted),

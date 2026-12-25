@@ -66,7 +66,7 @@ Map<String, dynamic> overviewJson() => {
     'by_role': [
       {
         'role': 'AGENT',
-        'label': 'Estate Agent',
+        'label': 'Independent Agent',
         'status': 'ACTIVE',
         'count': 300,
       },
@@ -78,7 +78,7 @@ Map<String, dynamic> overviewJson() => {
       },
       {
         'role': 'AGENT',
-        'label': 'Estate Agent',
+        'label': 'Independent Agent',
         'status': 'PENDING_VERIFICATION',
         'count': 12,
       },

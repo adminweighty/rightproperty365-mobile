@@ -222,7 +222,7 @@ Every role name shown in the app comes from `lib/core/terminology.dart`, so the 
 | --- | --- | --- |
 | `CONSUMER` | Prospective Buyer | Property Seekers |
 | `TENANT` | Prospective Tenant | Property Seekers |
-| `AGENT` | Estate Agent | Real Estate Professionals |
+| `AGENT` | Independent Agent | Real Estate Professionals |
 | `SALES_AGENT` | Sales Agent | Real Estate Professionals |
 | `LETTINGS_AGENT` | Lettings Agent | Real Estate Professionals |
 | `PROPERTY_MANAGER` | Property Manager | Real Estate Professionals |
@@ -235,7 +235,7 @@ Every role name shown in the app comes from `lib/core/terminology.dart`, so the 
 | `DEVELOPER`, `HOST`, `SERVICE_PROVIDER` | Property Developer, Host, Property Service Provider | Other property businesses |
 
 - On a listing, the agent is a **Sales Agent** (for sale) or **Lettings Agent** (to rent), and an owner listing directly is a **Property Seller** or **Landlord**.
-- In an organisation, `OWNER` is the Agency Principal, `MANAGER` the Agency Administrator (Property Manager outside an agency), `AGENT` an Estate Agent. An agency is a **Real Estate Agency**.
+- In an organisation, `OWNER` is the Agency Principal, `MANAGER` the Agency Administrator (Property Manager outside an agency), `AGENT` an Independent Agent. An agency is a **Real Estate Agency**.
 - Verification statuses: Pending Verification, Under Review, Changes Requested, Approved, Rejected, Suspended.
 - Enquiry statuses: New Enquiry, Assigned, Contacted, Viewing Requested, Viewing Scheduled, Follow-up Required, Converted, Closed. The API's current statuses are mapped onto these.
 - **The API's wording wins.** Sign-up shows the roles, labels and group headings from `GET /v1/reference/account_roles`, and a membership shows the API's `role_label` when it sends one. The table above is what the app falls back to (offline, or on screens where the API sends only a code), and the source of the one-line description under each role. A role added or switched off on the server follows without an app update.
@@ -321,7 +321,7 @@ These mirror the website's `/agent/team`, `/agent/leases`, `/account/signing` an
 - Listing detail with photo, the agent and agency (linked to their profiles), and the request form
 - Directories: hub, list per kind (service providers grouped by trade), profile with services, areas, agents and listings, and an enquiry form
 - Sign-in, registration with role selection, account screen with roles and memberships, sign-out
-- Enquiries Received (the newest 100, with each request's lead stage and who it is assigned to) for Estate Agents, Agency Principals, Solicitors, Landlords, Property Sellers and other professionals, showing the enquiries the API authorises them to see; Agency Principals and Administrators can assign them
+- Enquiries Received (the newest 100, with each request's lead stage and who it is assigned to) for Independent Agents, Agency Principals, Solicitors, Landlords, Property Sellers and other professionals, showing the enquiries the API authorises them to see; Agency Principals and Administrators can assign them
 - Teams: members and roles, invitations, accepting an invitation
 - Leases: list, draft from the agency's own or a sample template (optionally with landlord stamps), edit, view the PDF, send for signing, cancel, delete
 - Signing: documents to sign, guided signing over the PDF pages, Adopt your signature (type, draw, upload), Adopt your stamp (generated company stamp with a live preview), the emailed code and consent, decline; saved signature, initials and stamp

@@ -37,7 +37,7 @@ Map<String, dynamic> dashboardJson({
   'kind': directOwner ? 'DIRECT_OWNER' : 'PROFESSIONAL',
   'name': 'Tendai Ncube',
   'roles': [
-    {'role': 'AGENT', 'label': 'Estate Agent', 'status': 'ACTIVE'},
+    {'role': 'AGENT', 'label': 'Independent Agent', 'status': 'ACTIVE'},
     {'role': 'LANDLORD', 'label': 'Landlord', 'status': 'PENDING_VERIFICATION'},
   ],
   'organisations': [if (organisation) organisationJson()],
@@ -59,7 +59,7 @@ Map<String, dynamic> dashboardJson({
     },
     {
       'role': 'AGENT',
-      'role_label': 'Estate Agent',
+      'role_label': 'Independent Agent',
       'status': 'APPROVED',
       'status_label': 'Approved',
     },
@@ -219,7 +219,7 @@ void main() {
       final d = PortalDashboard.fromJson(dashboardJson());
       expect(d.needsAttention, 4);
       expect(d.liveListings, 7);
-      expect(d.roles.map((r) => r.label), ['Estate Agent', 'Landlord']);
+      expect(d.roles.map((r) => r.label), ['Independent Agent', 'Landlord']);
       // An approved application is not "open".
       expect(d.onboarding.single.roleLabel, 'Landlord');
       expect(d.receivedRequests.single.contactName, 'Chipo Banda');

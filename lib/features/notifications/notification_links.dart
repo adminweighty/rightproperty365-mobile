@@ -86,6 +86,17 @@ Future<LinkTarget> resolveNotificationLink(
       return InApp('/profiles/$kind');
     case ('directory', final String kind, 3):
       return InApp('/profiles/$kind/${s[2]}');
+    case ('tradesmen', _, 1):
+    case ('venues', _, 1):
+      // The same paths and filters as the website's.
+      return InApp(
+        Uri(
+          path: '/${s[0]}',
+          queryParameters: uri.queryParameters.isEmpty
+              ? null
+              : uri.queryParameters,
+        ).toString(),
+      );
     case ('agent', 'requests', 3):
       return InApp(Routes.lead(s[2]));
     case ('agent', 'requests', 2):

@@ -46,6 +46,7 @@ import '../features/properties/rent_repository.dart';
 import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
+import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
 import '../features/venues/venue_repository.dart';
 import '../features/listings/data/api_listing_repository.dart';
@@ -146,6 +147,7 @@ Future<AppServices> bootstrap() async {
     pickApplicationFile: _pickApplicationFile,
     venues: VenueRepository(api),
     tradesmen: TradesmenRepository(api, apiBase: AppConfig.apiBaseUrl),
+    myProfiles: MyProfilesRepository(api, apiBase: AppConfig.apiBaseUrl),
     ledger: LedgerRepository(api),
     properties: PropertiesRepository(api),
     rent: RentRepository(api),

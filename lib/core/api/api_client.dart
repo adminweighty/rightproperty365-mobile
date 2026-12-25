@@ -218,8 +218,40 @@ class ApiClient {
     required List<int> bytes,
     required String fileName,
     String? contentType,
+  }) => _sendFile(
+    'POST',
+    path,
+    field: field,
+    bytes: bytes,
+    fileName: fileName,
+    contentType: contentType,
+  );
+
+  /// [postFile] for a route that replaces what is there (a logo).
+  Future<ApiResponse> putFile(
+    String path, {
+    required String field,
+    required List<int> bytes,
+    required String fileName,
+    String? contentType,
+  }) => _sendFile(
+    'PUT',
+    path,
+    field: field,
+    bytes: bytes,
+    fileName: fileName,
+    contentType: contentType,
+  );
+
+  Future<ApiResponse> _sendFile(
+    String method,
+    String path, {
+    required String field,
+    required List<int> bytes,
+    required String fileName,
+    String? contentType,
   }) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'))
+    final request = http.MultipartRequest(method, Uri.parse('$_baseUrl$path'))
       ..headers.addAll({
         'Accept': 'application/json',
         ..._agentHeader,

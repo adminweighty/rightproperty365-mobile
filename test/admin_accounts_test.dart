@@ -118,7 +118,7 @@ final reference = {
   'sets': {
     'account_roles': [
       {'code': 'LANDLORD', 'label': 'Landlord'},
-      {'code': 'AGENT', 'label': 'Estate Agent'},
+      {'code': 'AGENT', 'label': 'Independent Agent'},
     ],
     'organisation_kinds': [
       {'code': 'AGENCY', 'label': 'Estate Agency'},
@@ -161,7 +161,7 @@ void main() {
       );
       final labels = AccountLabels.fromJson(reference);
       expect(labels.role('SUPER_ADMIN'), 'Super Administrator');
-      expect(labels.role('AGENT'), 'Estate Agent');
+      expect(labels.role('AGENT'), 'Independent Agent');
       expect(labels.role('LAW_FIRM'), 'Law firm');
       expect(labels.kind('AGENCY'), 'Estate Agency');
     });

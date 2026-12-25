@@ -91,7 +91,7 @@ void main() {
           SelectableRole('SOLICITOR', 'Conveyancing Solicitor', 'Legal'),
           SelectableRole('TENANT', 'Renter', 'People looking'),
           SelectableRole('VALUER', 'Property Valuer', 'Legal'),
-          SelectableRole('AGENT', 'Estate Agent'),
+          SelectableRole('AGENT', 'Independent Agent'),
           SelectableRole('MYSTERY', 'Mystery Role'),
         ]);
 

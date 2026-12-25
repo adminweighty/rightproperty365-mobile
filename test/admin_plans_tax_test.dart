@@ -25,7 +25,7 @@ final countries = {
 final reference = {
   'sets': {
     'account_roles': [
-      {'code': 'AGENT', 'label': 'Estate Agent'},
+      {'code': 'AGENT', 'label': 'Independent Agent'},
       {'code': 'LANDLORD', 'label': 'Landlord'},
     ],
   },
@@ -213,8 +213,8 @@ void main() {
       expect(featureLabel('MAX_ROOMS', 'Rooms'), 'Rooms');
       expect(featureLabel('MAX_ROOMS'), 'Max rooms');
       expect(
-        accountRoleLabel('AGENT', const {'AGENT': 'Estate Agent'}),
-        'Estate Agent',
+        accountRoleLabel('AGENT', const {'AGENT': 'Independent Agent'}),
+        'Independent Agent',
       );
       expect(
         accountRoleLabel('PROPERTY_MANAGER', const {}),
@@ -267,7 +267,7 @@ void main() {
 
       expect(find.text('Agent Pro'), findsOneWidget);
       expect(find.text('Old Org'), findsOneWidget);
-      expect(find.text('For Estate Agent'), findsWidgets);
+      expect(find.text('For Independent Agent'), findsWidgets);
       expect(find.text('For an organisation'), findsOneWidget);
       expect(find.text('No prices'), findsOneWidget);
       expect(find.text('Live listings: Unlimited'), findsNWidgets(2));

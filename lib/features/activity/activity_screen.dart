@@ -171,7 +171,7 @@ class _AccountRequestsState extends State<_AccountRequests> {
                       const SizedBox(height: Space.x2),
                       Text(
                         'Enquiries you send while signed in appear here, with their status as '
-                        'the Estate Agent, Landlord or Property Seller works on them.',
+                        'the Independent Agent, Landlord or Property Seller works on them.',
                         style: text.bodyLarge,
                         textAlign: TextAlign.center,
                       ),
@@ -234,7 +234,7 @@ class _Requests extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Clear this list?'),
         content: const Text(
-          'This removes the list from this phone only. Your enquiries stay with the Estate Agents and '
+          'This removes the list from this phone only. Your enquiries stay with the Independent Agents and '
           'businesses you sent them to.',
         ),
         actions: [
@@ -262,7 +262,7 @@ class _Requests extends StatelessWidget {
         icon: Icons.inbox_outlined,
         title: 'No enquiries yet',
         body:
-            'When you contact an Estate Agent, Landlord, Property Seller or business, the enquiry and its reference are '
+            'When you contact an Independent Agent, Landlord, Property Seller or business, the enquiry and its reference are '
             'kept here so you can follow up.',
         actionLabel: 'Find a property',
         onAction: () => context.go(Routes.search()),

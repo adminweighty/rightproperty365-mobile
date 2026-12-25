@@ -354,7 +354,7 @@ void main() {
           kind: 'AGENCY',
           marketCode: 'ZW',
           role: 'AGENT',
-          roleLabel: 'Estate Agent',
+          roleLabel: 'Independent Agent',
           canManageListings: true,
         ),
       ];

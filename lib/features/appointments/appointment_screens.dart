@@ -215,7 +215,7 @@ class _Problem extends StatelessWidget {
   );
 }
 
-/// Appointments received by an Estate Agent, agency, Landlord, Property
+/// Appointments received by an Independent Agent, agency, Landlord, Property
 /// Seller or other professional, soonest first from today.
 class ReceivedAppointmentsScreen extends StatefulWidget {
   const ReceivedAppointmentsScreen({super.key});

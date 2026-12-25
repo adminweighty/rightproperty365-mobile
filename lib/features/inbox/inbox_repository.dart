@@ -135,7 +135,7 @@ abstract interface class InboxRepository {
 ///
 /// The API decides what each person sees from their listing assignments,
 /// property ownership and organisation memberships: an Agency Principal sees
-/// the whole agency, an Estate Agent or Solicitor their own.
+/// the whole agency, an Independent Agent or Solicitor their own.
 class ApiInboxRepository implements InboxRepository {
   ApiInboxRepository(this._api);
 

@@ -33,7 +33,7 @@ void main() {
         {
           'CONSUMER': 'Prospective Buyer',
           'TENANT': 'Prospective Tenant',
-          'AGENT': 'Estate Agent',
+          'AGENT': 'Independent Agent',
           'AGENCY_OWNER': 'Agency Principal',
           'AGENCY_ADMIN': 'Agency Administrator',
           'AGENCY_STAFF': 'Agency Staff',
@@ -89,7 +89,7 @@ void main() {
     test('membership names depend on the kind of organisation', () {
       expect(membershipRoleLabel('OWNER', 'AGENCY'), 'Agency Principal');
       expect(membershipRoleLabel('MANAGER', 'AGENCY'), 'Agency Administrator');
-      expect(membershipRoleLabel('AGENT', 'AGENCY'), 'Estate Agent');
+      expect(membershipRoleLabel('AGENT', 'AGENCY'), 'Independent Agent');
       expect(membershipRoleLabel('STAFF', 'AGENCY'), 'Agency Staff');
       expect(membershipRoleLabel('MANAGER', 'LANDLORD'), 'Property Manager');
       expect(organisationKindLabel('AGENCY'), 'Real Estate Agency');

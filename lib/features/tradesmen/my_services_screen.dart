@@ -44,6 +44,38 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
   final _region = TextEditingController();
   String _country = '';
 
+  /// The towns of [_country] from the API, and the one picked. [_otherTown]
+  /// is the choice "my town is not listed", which shows the typed fields.
+  List<({String code, String label, String? region})> _towns = const [];
+  String _town = '';
+  bool _townsLoaded = false;
+  static const _otherTown = '\u0000other';
+
+  Future<void> _pickCountry(String code) async {
+    setState(() {
+      _country = code;
+      _town = '';
+      _towns = const [];
+      _townsLoaded = false;
+    });
+    if (code.isEmpty) return;
+    List<({String code, String label, String? region})> found;
+    try {
+      found = await _repo.cities(code);
+    } on ApiFailure {
+      // Without the list the town is typed.
+      found = const [];
+    }
+    if (!mounted || _country != code) return;
+    setState(() {
+      _towns = found;
+      _townsLoaded = true;
+    });
+  }
+
+  /// Whether the town is typed: no list for the country, or "not listed".
+  bool get _typedTown => _towns.isEmpty || _town == _otherTown;
+
   Map<String, String> _errors = const {};
   String? _problem;
   String? _done;
@@ -139,8 +171,9 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
     name: _name.text,
     description: _description.text,
     country: _country,
-    cityName: _city.text,
-    regionName: _region.text,
+    city: _typedTown ? '' : _town,
+    cityName: _typedTown ? _city.text : '',
+    regionName: _typedTown ? _region.text : '',
   );
 
   Future<void> _save() async {
@@ -155,6 +188,10 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
         maxDescription: mine.maxDescription,
       ),
     };
+    // A town on the list is chosen, not typed.
+    if (errors['city'] != null && !_typedTown) {
+      errors['city'] = 'Choose your city or town.';
+    }
     setState(() {
       _errors = errors;
       _problem = errors.isEmpty ? null : 'Check the highlighted details.';
@@ -515,7 +552,7 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
             SelectOption(x.code, x.name, keywords: x.code),
         ],
         helperText: _errors['country'] == null ? null : ' ',
-        onChanged: (code) => setState(() => _country = code ?? ''),
+        onChanged: (code) => _pickCountry(code ?? ''),
       ),
     ),
     if (_errors['country'] case final message?)
@@ -527,24 +564,54 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
         ),
       ),
     const SizedBox(height: Space.x3),
-    TextField(
-      key: const Key('my-services-city'),
-      controller: _city,
-      textCapitalization: TextCapitalization.words,
-      decoration: InputDecoration(
-        labelText: 'City or town',
-        errorText: _errors['city'],
+    if (_towns.isNotEmpty) ...[
+      KeyedSubtree(
+        key: ValueKey('business-town-$_country-${_towns.length}'),
+        child: SearchableSelectField<String>(
+          key: const Key('my-services-town'),
+          label: 'City or town',
+          value: _town.isEmpty ? null : _town,
+          options: [
+            for (final t in _towns) SelectOption(t.code, t.label),
+            const SelectOption(_otherTown, 'My town is not listed'),
+          ],
+          helperText: _errors['city'] == null || _typedTown ? null : ' ',
+          onChanged: (code) => setState(() => _town = code ?? ''),
+        ),
       ),
-    ),
-    const SizedBox(height: Space.x3),
-    TextField(
-      key: const Key('my-services-region'),
-      controller: _region,
-      textCapitalization: TextCapitalization.words,
-      decoration: const InputDecoration(
-        labelText: 'Province or region (optional)',
+      if (!_typedTown)
+        if (_errors['city'] case final message?)
+          Text(
+            message,
+            key: const Key('my-services-town-error'),
+            style: text.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+      const SizedBox(height: Space.x3),
+    ],
+    // Typed only when the country has no list of towns (or it is still
+    // loading and none was found), or the town is not on it.
+    if (_country.isNotEmpty && _townsLoaded && _typedTown) ...[
+      TextField(
+        key: const Key('my-services-city'),
+        controller: _city,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: _towns.isEmpty ? 'City or town' : 'Name of your town',
+          errorText: _errors['city'],
+        ),
       ),
-    ),
+      const SizedBox(height: Space.x3),
+      TextField(
+        key: const Key('my-services-region'),
+        controller: _region,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(
+          labelText: 'Province or region (optional)',
+        ),
+      ),
+    ],
   ];
 }
 

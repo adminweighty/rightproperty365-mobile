@@ -131,7 +131,7 @@ void main() {
     );
   }, skip: skip);
 
-  test('an Estate Agent works a lead and an appointment', () async {
+  test('an Independent Agent works a lead and an appointment', () async {
     final api = await signedIn('agent@example.test');
     final received = ApiReceivedAppointmentsRepository(api);
     final page = await received.list(from: DateTime.now().toUtc());

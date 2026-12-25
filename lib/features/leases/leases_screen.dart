@@ -117,7 +117,7 @@ class _LeasesScreenState extends State<LeasesScreen> {
                         ? 'Leases are for people who manage listings'
                         : 'We could not load your leases',
                     body: forbidden
-                        ? 'Estate Agents, Agency Principals and approved Landlords draft leases.'
+                        ? 'Independent Agents, Agency Principals and approved Landlords draft leases.'
                         : 'Check your connection and try again.',
                     actionLabel: forbidden ? null : 'Try again',
                     onAction: forbidden ? null : _reload,

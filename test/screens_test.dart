@@ -201,7 +201,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Send an enquiry to Sample Estates'), findsOneWidget);
-        expect(find.text('Estate Agents'), findsOneWidget);
+        expect(find.text('Independent Agents'), findsOneWidget);
         expect(find.text('Properties'), findsOneWidget);
         for (final text in tester.widgetList<Text>(find.byType(Text))) {
           final value = text.data ?? text.textSpan?.toPlainText() ?? '';
@@ -267,10 +267,10 @@ void main() {
 
       expect(find.text('Tendai Ncube'), findsOneWidget);
       expect(find.text('Prospective Buyer'), findsOneWidget);
-      expect(find.text('Estate Agent'), findsOneWidget);
+      expect(find.text('Independent Agent'), findsOneWidget);
       expect(find.text('Pending Verification'), findsOneWidget);
       expect(
-        find.textContaining('Estate Agent · Real Estate Agency'),
+        find.textContaining('Independent Agent · Real Estate Agency'),
         findsOneWidget,
       );
       expect(find.text('Sample Estates'), findsOneWidget);

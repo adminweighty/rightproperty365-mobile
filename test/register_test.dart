@@ -158,7 +158,7 @@ void main() {
 
       for (final label in [
         'Real Estate Professionals',
-        'Estate Agent',
+        'Independent Agent',
         'Sales Agent',
         'Lettings Agent',
         'Property Manager',
@@ -265,7 +265,7 @@ void main() {
       await choose(tester, 'professional');
 
       expect(find.text('Solicitor'), findsNothing);
-      expect(find.text('Estate Agent'), findsOneWidget);
+      expect(find.text('Independent Agent'), findsOneWidget);
     });
 
     testWidgets(
