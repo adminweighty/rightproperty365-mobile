@@ -14,12 +14,28 @@ import '../kit/admin_widgets.dart';
 import 'lease_templates_data.dart';
 import 'setup_data.dart';
 
-const _statusChoices = <ChipChoice<String?>>[
+List<ChipChoice<String?>> _statusChoicesFor(TemplateOwner? owner) => [
   (value: null, label: 'All'),
   (value: 'DRAFT', label: 'Drafts'),
-  (value: 'APPROVED', label: 'Approved'),
+  (value: 'APPROVED', label: owner == null ? 'Approved' : 'Published'),
   (value: 'RETIRED', label: 'Retired'),
 ];
+
+ApiClient _apiOf(BuildContext context, TemplateOwner? owner) =>
+    owner?.api ?? adminApi(context);
+
+/// An organisation's members are let in by the API; the samples are for
+/// the administrators who hold the role.
+bool _allowed(BuildContext context, TemplateOwner? owner) =>
+    owner != null || adminMay(context, AdminRoles.leaseTemplate);
+
+bool _manages(TemplateOwner? owner) => owner == null || owner.canManage;
+
+/// An organisation publishes its own templates: nobody approves them.
+String _statusLabel(LeaseTemplate t, TemplateOwner? owner) =>
+    owner != null && t.isApproved
+    ? 'Published'
+    : templateStatus(t.status).label;
 
 const _maxSections = 60;
 const _maxClauses = 30;
@@ -46,7 +62,11 @@ String _templateText(ApiFailure f) {
 
 /// The sample lease templates, per country.
 class AdminLeaseTemplatesScreen extends StatefulWidget {
-  const AdminLeaseTemplatesScreen({super.key});
+  const AdminLeaseTemplatesScreen({super.key, this.owner});
+
+  /// The organisation whose own templates these are; null for the
+  /// platform's samples.
+  final TemplateOwner? owner;
 
   @override
   State<AdminLeaseTemplatesScreen> createState() =>
@@ -67,8 +87,8 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!adminMay(context, AdminRoles.leaseTemplate)) return;
-    adminCountries(adminApi(context)).then((list) {
+    if (!_allowed(context, widget.owner)) return;
+    adminCountries(_apiOf(context, widget.owner)).then((list) {
       if (mounted) setState(() => _countries = list);
     }, onError: (Object _) {});
     _load();
@@ -81,8 +101,7 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
       _items = null;
     });
     try {
-      final list = await LeaseTemplatesAdmin(adminApi(context))
-          .list(market: _market, status: _status);
+      final list = await _repo.list(market: _market, status: _status);
       if (!mounted || ask != _asked) return;
       setState(() => _items = list.items);
     } catch (e) {
@@ -96,13 +115,46 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
     _load();
   }
 
+  LeaseTemplatesAdmin get _repo => LeaseTemplatesAdmin(
+    _apiOf(context, widget.owner),
+    organisationId: widget.owner?.id,
+  );
+
   void _open(Widget screen) => openSetupThen(context, screen, () {
     if (mounted) _load();
   });
 
+  /// Starts a draft from a sample, or from one of the organisation's own.
+  Future<void> _copy() async {
+    final repo = _repo;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final offered = await repo.offered();
+      if (!mounted) return;
+      final from = await showSelectSheet<String>(
+        context,
+        title: 'Copy which template?',
+        options: [
+          for (final t in offered)
+            SelectOption(
+              t.id,
+              t.name,
+              group: _countryLabel(_countries, t.marketCode),
+            ),
+        ],
+      );
+      if (from == null || !mounted) return;
+      final created = await repo.copy(from);
+      if (!mounted) return;
+      _open(AdminLeaseTemplateScreen(id: created.id, owner: widget.owner));
+    } on ApiFailure catch (f) {
+      messenger.showSnackBar(SnackBar(content: Text(_templateText(f))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!adminMay(context, AdminRoles.leaseTemplate)) {
+    if (!_allowed(context, widget.owner)) {
       return const AdminPageFrame(
         title: 'Sample templates',
         children: [
@@ -114,30 +166,55 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
       );
     }
     final items = _items;
+    final owner = widget.owner;
     return AdminPageFrame(
-      title: 'Sample templates',
+      title: owner == null ? 'Sample templates' : 'Lease templates',
       onRefresh: _load,
       children: [
-        const AdminIntro(
-          'Sample templates',
-          'Starting points for leases, per country. Anyone can draft from an '
-              'approved sample, and agencies and landlords copy them to '
-              'design their own templates. A legal review is optional. '
-              'Editing an approved sample starts its next version.',
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            key: const Key('template-new'),
-            onPressed: () => _open(const AdminLeaseTemplateScreen()),
-            icon: const Icon(Icons.add),
-            label: const Text('New sample'),
+        if (owner == null)
+          const AdminIntro(
+            'Sample templates',
+            'Starting points for leases, per country. Anyone can draft from an '
+                'approved sample, and agencies and landlords copy them to '
+                'design their own templates. A legal review is optional. '
+                'Editing an approved sample starts its next version.',
+          )
+        else
+          AdminIntro(
+            owner.name,
+            owner.canManage
+                ? 'Your own lease templates. Write one, or copy a sample and '
+                      'make it yours. Publish a template to offer it to '
+                      'everyone here who drafts leases. Editing a published '
+                      'template starts its next version.'
+                : 'The lease templates of ${owner.name}. Its owner and '
+                      'managers write and publish them.',
           ),
-        ),
+        if (_manages(owner))
+          Wrap(
+            spacing: Space.x2,
+            runSpacing: Space.x2,
+            children: [
+              FilledButton.icon(
+                key: const Key('template-new'),
+                onPressed: () =>
+                    _open(AdminLeaseTemplateScreen(owner: widget.owner)),
+                icon: const Icon(Icons.add),
+                label: Text(owner == null ? 'New sample' : 'New template'),
+              ),
+              if (owner != null)
+                OutlinedButton.icon(
+                  key: const Key('template-copy'),
+                  onPressed: _copy,
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('Copy a sample'),
+                ),
+            ],
+          ),
         const SizedBox(height: Space.x4),
         ChipBar<String?>(
           label: 'Template status',
-          choices: _statusChoices,
+          choices: _statusChoicesFor(widget.owner),
           selected: _status,
           keyPrefix: 'template-status',
           onSelected: (value) => _filter(() => _status = value),
@@ -158,10 +235,17 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
         else if (items.isEmpty)
           EmptyBlock(
             'No templates here',
-            body:
-                'Change the filters, or write the first sample for a country.',
-            actionLabel: 'Write a sample',
-            onAction: () => _open(const AdminLeaseTemplateScreen()),
+            body: owner == null
+                ? 'Change the filters, or write the first sample for a country.'
+                : 'Change the filters. Nothing has been written here yet.',
+            actionLabel: !_manages(owner)
+                ? null
+                : owner == null
+                ? 'Write a sample'
+                : 'Write a template',
+            onAction: _manages(owner)
+                ? () => _open(AdminLeaseTemplateScreen(owner: widget.owner))
+                : null,
           )
         else
           for (final t in items) _row(t),
@@ -176,7 +260,7 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
       key: Key('template-${t.id}'),
       title: t.name,
       badges: [
-        ToneBadge(status.label, tone: status.tone),
+        ToneBadge(_statusLabel(t, widget.owner), tone: status.tone),
         ToneBadge(t.marketCode),
         if (!t.isDraft && review != null && isSampleReview(review))
           const ToneBadge('Sample wording', tone: Tone.warning),
@@ -188,15 +272,20 @@ class _AdminLeaseTemplatesScreenState extends State<AdminLeaseTemplatesScreen> {
           '${plural(t.sections.length, 'section')} · '
           '${plural(t.optionalClauses.length, 'optional clause')}',
         ),
-        MetaText(
-          '${review == null ? 'No legal review recorded' : 'Reviewed by ${review.reviewerName}, ${review.organisation}, ${review.reviewedOn}'}'
-          ' · updated ${formatWhen(t.updatedAt)}',
-        ),
+        if (widget.owner != null)
+          MetaText('Updated ${formatWhen(t.updatedAt)}')
+        else
+          MetaText(
+            '${review == null ? 'No legal review recorded' : 'Reviewed by ${review.reviewerName}, ${review.organisation}, ${review.reviewedOn}'}'
+            ' · updated ${formatWhen(t.updatedAt)}',
+          ),
       ],
-      onTap: () => _open(AdminLeaseTemplateScreen(id: t.id)),
+      onTap: () =>
+          _open(AdminLeaseTemplateScreen(id: t.id, owner: widget.owner)),
       trailing: OutlinedButton(
         key: Key('template-open-${t.id}'),
-        onPressed: () => _open(AdminLeaseTemplateScreen(id: t.id)),
+        onPressed: () =>
+            _open(AdminLeaseTemplateScreen(id: t.id, owner: widget.owner)),
         child: Text(t.isRetired ? 'View' : 'Open'),
       ),
     );
@@ -245,7 +334,15 @@ class _ClauseFields {
 /// A new sample template, or the template [id]: its sections and optional
 /// clauses, approving and retiring it, and its history.
 class AdminLeaseTemplateScreen extends StatefulWidget {
-  const AdminLeaseTemplateScreen({super.key, this.id, this.newVersion = false});
+  const AdminLeaseTemplateScreen({
+    super.key,
+    this.id,
+    this.newVersion = false,
+    this.owner,
+  });
+
+  /// The organisation whose template this is; null for a sample.
+  final TemplateOwner? owner;
 
   final String? id;
 
@@ -294,8 +391,8 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (!adminMay(context, AdminRoles.leaseTemplate)) return;
-    adminCountries(adminApi(context)).then((list) {
+    if (!_allowed(context, widget.owner)) return;
+    adminCountries(_apiOf(context, widget.owner)).then((list) {
       if (mounted) setState(() => _countries = list);
     }, onError: (Object _) {});
     _load();
@@ -314,7 +411,14 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
     super.dispose();
   }
 
-  LeaseTemplatesAdmin get _repo => LeaseTemplatesAdmin(adminApi(context));
+  LeaseTemplatesAdmin get _repo => LeaseTemplatesAdmin(
+    _apiOf(context, widget.owner),
+    organisationId: widget.owner?.id,
+  );
+
+  /// How a template comes into use: a sample is approved, an organisation
+  /// publishes its own.
+  String get _inUse => widget.owner == null ? 'approved' : 'published';
 
   void _changed() {
     if (!mounted) return;
@@ -439,7 +543,8 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
 
   bool get _viewOnly {
     final t = _template;
-    return t != null && (!t.canEdit || t.isRetired);
+    return !_manages(widget.owner) ||
+        (t != null && (!t.canEdit || t.isRetired));
   }
 
   void _insert(LeaseVariable v) {
@@ -480,7 +585,7 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
         title: 'Start version $next?',
         body:
             'Your changes become a new draft version. It is offered once it '
-            'is approved; until then this version stays in use.',
+            'is $_inUse; until then this version stays in use.',
         confirmLabel: 'Save as a new version',
         busyLabel: 'Saving…',
         onConfirm: (_) async {
@@ -500,6 +605,7 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       replaceSetupScreen(
         context,
         AdminLeaseTemplateScreen(
+          owner: widget.owner,
           id: answer.template.id,
           newVersion: answer.newVersion,
         ),
@@ -511,7 +617,10 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       if (t == null) {
         final created = await _repo.create(_draft);
         if (!mounted) return;
-        replaceSetupScreen(context, AdminLeaseTemplateScreen(id: created.id));
+        replaceSetupScreen(
+          context,
+          AdminLeaseTemplateScreen(id: created.id, owner: widget.owner),
+        );
         return;
       }
       final saved = await _repo.edit(t.id, _draft);
@@ -519,7 +628,11 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       if (saved.newVersion) {
         replaceSetupScreen(
           context,
-          AdminLeaseTemplateScreen(id: saved.template.id, newVersion: true),
+          AdminLeaseTemplateScreen(
+            id: saved.template.id,
+            newVersion: true,
+            owner: widget.owner,
+          ),
         );
         return;
       }
@@ -548,6 +661,7 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       setState(() => _askedToSave = true);
       return;
     }
+    if (widget.owner != null) return _publish();
     final approved = await showDialog<LeaseTemplate>(
       context: context,
       barrierDismissible: false,
@@ -562,6 +676,36 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       _outcome = done(
         'Approved. It is now offered for new leases in its country.',
       );
+    });
+    _reloadEvents();
+  }
+
+  Future<void> _publish() async {
+    final t = _template!;
+    LeaseTemplate? published;
+    await showReasonDialog(
+      context,
+      title: 'Publish this template?',
+      body:
+          'It is offered to everyone at ${widget.owner!.name} who drafts '
+          'leases. Any earlier published version of it is retired. Nobody '
+          'reviews the wording for you: make sure it says what you mean.',
+      confirmLabel: 'Publish',
+      busyLabel: 'Publishing…',
+      onConfirm: (_) async {
+        try {
+          published = await _repo.publish(t.id);
+          return null;
+        } on ApiFailure catch (f) {
+          return DialogProblem(_templateText(f));
+        }
+      },
+    );
+    final now = published;
+    if (now == null || !mounted) return;
+    setState(() {
+      _fill(now);
+      _outcome = done('Published. It is now offered for new leases.');
     });
     _reloadEvents();
   }
@@ -614,8 +758,10 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.id == null ? 'New sample template' : 'Sample template';
-    if (!adminMay(context, AdminRoles.leaseTemplate)) {
+    final title = widget.owner != null
+        ? (widget.id == null ? 'New template' : 'Lease template')
+        : (widget.id == null ? 'New sample template' : 'Sample template');
+    if (!_allowed(context, widget.owner)) {
       return AdminPageFrame(
         title: title,
         children: const [
@@ -655,7 +801,11 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
       Semantics(
         header: true,
         child: Text(
-          t == null ? 'New sample template' : t.name,
+          t != null
+              ? t.name
+              : widget.owner == null
+              ? 'New sample template'
+              : 'New template',
           style: text.headlineSmall,
         ),
       ),
@@ -664,7 +814,7 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: ToneBadge(
-            templateStatus(t.status).label,
+            _statusLabel(t, widget.owner),
             tone: templateStatus(t.status).tone,
           ),
         ),
@@ -684,7 +834,7 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
                 ? OutlinedButton(
                     key: const Key('template-approve'),
                     onPressed: _saving ? null : _approve,
-                    child: const Text('Approve…'),
+                    child: Text(widget.owner == null ? 'Approve…' : 'Publish…'),
                   )
                 : TextButton(
                     key: const Key('template-retire'),
@@ -697,10 +847,12 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
           ),
         ),
       if (_askedToSave)
-        const Padding(
-          padding: EdgeInsets.only(bottom: Space.x3),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.x3),
           child: Notice(
-            'Save your changes before approving.',
+            widget.owner == null
+                ? 'Save your changes before approving.'
+                : 'Save your changes before publishing.',
             tone: Tone.warning,
           ),
         ),
@@ -738,24 +890,27 @@ class _AdminLeaseTemplateScreenState extends State<AdminLeaseTemplateScreen> {
     );
     if (t == null) return const [];
     return [
-      if (!t.canEdit && !t.isRetired)
+      if ((!t.canEdit || !_manages(widget.owner)) && !t.isRetired)
         alert(
           'You can read this template but not change it.',
           Tone.info,
-          'Only administrators change the sample templates.',
+          widget.owner == null
+              ? 'Only administrators change the sample templates.'
+              : 'The owner and managers of ${widget.owner!.name} change '
+                    'its templates.',
         ),
       if (t.isApproved && t.canEdit)
         alert(
-          'This version is approved and in use',
+          'This version is $_inUse and in use',
           Tone.info,
           'Saving changes starts version ${t.version + 1} as a draft. This '
-              'version stays approved until the new one is approved.',
+              'version stays $_inUse until the new one is $_inUse.',
         ),
       if (widget.newVersion && t.isDraft)
         alert(
           'Version ${t.version} was created as a draft with your changes.',
           Tone.success,
-          'It is offered once it is approved. The earlier version stays in '
+          'It is offered once it is $_inUse. The earlier version stays in '
               'use until then.',
         ),
       if (t.isRetired)

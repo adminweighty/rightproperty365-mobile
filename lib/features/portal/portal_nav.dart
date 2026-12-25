@@ -148,6 +148,22 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
     PortalGroup('Documents', Icons.description_outlined, [
       if (work.createsLeases)
         page('leases', Icons.description_outlined, 'Leases', Routes.leases),
+      if (work.organisations.any(
+        (o) => o.canManageListings || o.canCreateLeases,
+      ))
+        page(
+          'lease-templates',
+          Icons.article_outlined,
+          'Lease templates',
+          Routes.leaseTemplates,
+        ),
+      if (work.managesListings)
+        page(
+          'agreements',
+          Icons.send_outlined,
+          'Agreements',
+          Routes.agreements,
+        ),
       page(
         'signing',
         Icons.draw_outlined,

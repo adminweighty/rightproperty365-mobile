@@ -38,6 +38,8 @@ import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
 import '../features/onboarding/onboarding.dart' show OnboardingRepository;
+import '../core/api/api_client.dart' show ApiClient;
+import '../features/signing/agreements.dart' show AgreementsRepository;
 import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
@@ -108,6 +110,8 @@ class AppServices {
     required this.myProfiles,
     required this.subscriptions,
     required this.onboarding,
+    required this.agreements,
+    required this.api,
     required this.ledger,
     required this.properties,
     required this.rent,
@@ -160,6 +164,12 @@ class AppServices {
 
   /// Role verification: the person's applications and their documents.
   final OnboardingRepository onboarding;
+
+  /// Documents the person sends for signature.
+  final AgreementsRepository agreements;
+
+  /// The signed-in person's client, for pages that are handed one.
+  final ApiClient api;
 
   /// The organisation's (or direct owner's) own books.
   final LedgerRepository ledger;

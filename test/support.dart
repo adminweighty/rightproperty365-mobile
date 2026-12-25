@@ -49,6 +49,8 @@ import 'package:rightproperty365/features/notifications/notification_centre.dart
 import 'package:rightproperty365/features/notifications/notifications_repository.dart';
 import 'package:rightproperty365/features/onboarding/onboarding.dart'
     show OnboardingRepository;
+import 'package:rightproperty365/features/signing/agreements.dart'
+    show AgreementsRepository;
 import 'package:rightproperty365/core/push/push_messaging.dart';
 import 'package:rightproperty365/core/api/offline.dart';
 import 'package:rightproperty365/core/calendar.dart';
@@ -397,6 +399,8 @@ class TestServices {
       myProfiles: MyProfilesRepository(workApi, apiBase: 'http://api.test'),
       subscriptions: MySubscriptionsRepository(workApi),
       onboarding: OnboardingRepository(workApi),
+      agreements: AgreementsRepository(workApi),
+      api: workApi,
       ledger: LedgerRepository(workApi),
       properties: PropertiesRepository(workApi),
       rent: RentRepository(workApi),

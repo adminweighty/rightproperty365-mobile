@@ -212,6 +212,16 @@ Future<LinkTarget> resolveNotificationLink(
       return const InApp(Routes.subscription);
     case ('pricing', _, _):
       return const InApp(Routes.pricing);
+    // Documents sent for signature.
+    case ('agent', 'agreements', 2):
+      return const InApp(Routes.agreements);
+    case ('agent', 'agreements', 3) when s[2] == 'new':
+      return const InApp(Routes.agreements);
+    case ('agent', 'agreements', 3):
+      return InApp(Routes.agreement(s[2]));
+    // An organisation's own lease templates.
+    case ('agent', 'lease-templates', _):
+      return const InApp(Routes.leaseTemplates);
     case ('agent', 'leases', 3):
       return InApp(Routes.lease(s[2]));
     case ('agent', 'leases', 2):

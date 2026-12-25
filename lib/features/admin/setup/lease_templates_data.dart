@@ -403,13 +403,38 @@ String? templateMessage(ApiFailure f) => switch (f.code) {
   _ => null,
 };
 
-/// The sample lease templates (`/v1/admin/lease-templates`).
+/// Whose templates the template pages show: an organisation's own, managed
+/// by its owner and managers and read by its agents. Without one they show
+/// the platform's samples, for administrators.
+class TemplateOwner {
+  const TemplateOwner({
+    required this.id,
+    required this.name,
+    required this.canManage,
+    required this.api,
+  });
+
+  final String id;
+  final String name;
+  final bool canManage;
+
+  /// The signed-in member's client.
+  final ApiClient api;
+}
+
+/// The sample lease templates (`/v1/admin/lease-templates`), or with
+/// [organisationId] that organisation's own
+/// (`/v1/me/organisations/{id}/lease-templates`).
 class LeaseTemplatesAdmin {
-  LeaseTemplatesAdmin(this._api);
+  LeaseTemplatesAdmin(this._api, {this.organisationId});
 
   final ApiClient _api;
+  final String? organisationId;
 
-  static const _base = '/v1/admin/lease-templates';
+  String get _base => organisationId == null
+      ? '/v1/admin/lease-templates'
+      : '/v1/me/organisations/${Uri.encodeComponent(organisationId!)}'
+            '/lease-templates';
 
   String _one(String id) => '$_base/${Uri.encodeComponent(id)}';
 
@@ -428,10 +453,19 @@ class LeaseTemplatesAdmin {
 
   Future<TemplateDetail> read(String id) async {
     final body = (await _api.get(_one(id))).body;
+    // An organisation's history is its own request.
+    var events = body['events'] as List?;
+    if (organisationId != null) {
+      try {
+        events = (await _api.get('${_one(id)}/events')).body['items'] as List?;
+      } on ApiFailure {
+        events = null;
+      }
+    }
     return (
       template: _template(body),
       events: [
-        for (final e in (body['events'] as List?) ?? const [])
+        for (final e in events ?? const [])
           if (e is Map<String, dynamic>) LeaseTemplateEvent.fromJson(e),
       ],
       variables: _variables(body),
@@ -453,6 +487,29 @@ class LeaseTemplatesAdmin {
       newVersion: answer.body['new_version'] == true || answer.status == 201,
     );
   }
+
+  /// A new draft copied from a sample, or from one of the organisation's
+  /// own templates.
+  Future<LeaseTemplate> copy(String fromId) async => _template(
+    (await _api.postJson(_base, {'copy_from_template_id': fromId})).body,
+  );
+
+  /// An organisation publishes its draft; nobody else approves it.
+  Future<LeaseTemplate> publish(String id) async =>
+      _template((await _api.post('${_one(id)}/publish')).body);
+
+  /// What may be copied: the approved samples and the organisation's own
+  /// published templates.
+  Future<List<LeaseTemplate>> offered() async => [
+    for (final t
+        in ((await _api.get(
+                  '/v1/me/lease-templates'
+                  '?organisation_id=${Uri.encodeQueryComponent(organisationId ?? '')}',
+                )).body['items']
+                as List?) ??
+            const [])
+      if (t is Map<String, dynamic>) LeaseTemplate.fromJson(t),
+  ];
 
   Future<LeaseTemplate> approve(String id, {LegalReview? review}) async =>
       _template(

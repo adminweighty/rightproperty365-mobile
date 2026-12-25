@@ -12,7 +12,9 @@ import '../features/ledger/books_screens.dart';
 import '../features/notifications/link_opener.dart';
 import '../features/notifications/notifications_screens.dart';
 import '../features/onboarding/onboarding.dart' show roleOfSlug, roleSlug;
+import '../features/leases/org_lease_templates_screen.dart';
 import '../features/onboarding/onboarding_screens.dart';
+import '../features/signing/agreements_screens.dart';
 import '../features/properties/properties_repository.dart';
 import '../features/properties/properties_screens.dart';
 import '../features/properties/maintenance_screens.dart';
@@ -75,9 +77,17 @@ abstract final class Routes {
   static const forgotPassword = '/forgot-password';
   static const inbox = '/inbox';
   static const leases = '/leases';
+
+  /// An organisation's own lease templates.
+  static const leaseTemplates = '/lease-templates';
   static const newLease = '/leases/new';
   static const documentsToSign = '/signing';
   static const mySignature = '/signature';
+
+  /// Documents the person sends for signature.
+  static const agreements = '/agreements';
+  static String agreement(String id) =>
+      '/agreements/${Uri.encodeComponent(id)}';
   static const joinTeam = '/invitations';
   static const accountManagement = '/account-management';
   static const deleteAccount = '/account-management/delete';
@@ -564,6 +574,21 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/notification-preferences',
       builder: (context, state) => const NotificationPreferencesScreen(),
+    ),
+    GoRoute(
+      path: '/lease-templates',
+      builder: (context, state) => const OrganisationLeaseTemplatesScreen(),
+    ),
+    GoRoute(
+      path: '/agreements',
+      builder: (context, state) => const AgreementsScreen(),
+      routes: [
+        GoRoute(
+          path: ':id',
+          builder: (context, state) =>
+              AgreementScreen(id: state.pathParameters['id']!),
+        ),
+      ],
     ),
     GoRoute(
       path: '/verification',
