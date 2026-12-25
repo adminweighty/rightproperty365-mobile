@@ -81,7 +81,20 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('My listings')),
+      appBar: AppBar(
+        title: const Text('My listings'),
+        actions: [
+          IconButton(
+            key: const Key('my-listings-add'),
+            tooltip: 'Add a listing',
+            onPressed: () async {
+              await context.push(Routes.newListing);
+              if (mounted) _reload();
+            },
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
       body: AsyncView(
         future: _page!,
         onRetry: _reload,
@@ -500,6 +513,20 @@ class _MyListingScreenState extends State<MyListingScreen> {
             icon: const Icon(Icons.visibility_outlined),
             label: const Text('View the public page'),
           ),
+        const SizedBox(height: Space.x2),
+        FilledButton.tonalIcon(
+          key: const Key('my-listing-edit'),
+          onPressed: () async {
+            await context.push(Routes.editListing(l.id));
+            if (!mounted) return;
+            setState(() {
+              _listing = null;
+              _loading = _load();
+            });
+          },
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Edit details and photos'),
+        ),
         const SizedBox(height: Space.x2),
         OutlinedButton.icon(
           key: const Key('my-listing-website'),

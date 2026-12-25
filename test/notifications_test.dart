@@ -333,13 +333,15 @@ void main() {
 
     test('pages the app has not got open on the website', () async {
       expect(
-        await where('/agent/listings/l-1/availability'),
-        'web https://rightproperty365.com/agent/listings/l-1/availability',
+        await where('/agent/reports/yearly'),
+        'web https://rightproperty365.com/agent/reports/yearly',
       );
+      // Adding a listing and its calendar are in the app.
       expect(
-        await where('/agent/listings/new'),
-        'web https://rightproperty365.com/agent/listings/new',
+        await where('/agent/listings/l-1/availability'),
+        Routes.listingCalendar('l-1'),
       );
+      expect(await where('/agent/listings/new'), Routes.newListing);
     });
 
     test('never follow a link off-site', () async {
@@ -361,7 +363,7 @@ void main() {
             type: 'LISTING_REVIEWED',
             title: 'Listing approved',
             body: 'RP-ZW-10001',
-            link: '/agent/listings/new',
+            link: '/agent/reports/yearly',
             read: true,
           ),
         ]),
@@ -403,7 +405,7 @@ void main() {
       );
       expect(
         test.opened.single.toString(),
-        'https://rightproperty365.com/agent/listings/new',
+        'https://rightproperty365.com/agent/reports/yearly',
       );
     });
 

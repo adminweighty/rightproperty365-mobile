@@ -28,6 +28,10 @@ import 'package:rightproperty365/features/auth/data/account_security.dart';
 import 'package:rightproperty365/features/auth/data/data_export.dart';
 import 'package:rightproperty365/features/auth/data/time_zone.dart';
 import 'package:rightproperty365/features/billing/invoices.dart';
+import 'package:rightproperty365/features/listings/manage/listing_editor.dart'
+    show ListingEditorRepository;
+import 'package:rightproperty365/features/listings/manage/listing_extras.dart'
+    show ListingExtrasRepository;
 import 'package:rightproperty365/features/listings/manage/my_listings.dart';
 import 'package:rightproperty365/features/contacts/contacts_repository.dart';
 import 'package:rightproperty365/features/appointments/appointment_repository.dart';
@@ -435,6 +439,11 @@ class TestServices {
       pickSignatureImage: () async => pickedImage,
       myRequests: ApiMyRequestsRepository(workApi),
       myListings: MyListingsRepository(workApi),
+      listingEditor: ListingEditorRepository(
+        workApi,
+        apiBase: 'http://api.test',
+      ),
+      listingExtras: ListingExtrasRepository(workApi),
       invoices: InvoicesRepository(workApi),
       security: AccountSecurityRepository(workApi),
       availability: AvailabilityRepository(workApi),

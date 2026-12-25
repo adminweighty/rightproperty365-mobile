@@ -187,12 +187,16 @@ Future<LinkTarget> resolveNotificationLink(
       return const InApp(Routes.dataExport);
     case ('account', 'security', _):
       return const InApp(Routes.accountSecurity);
-    // Listing review and expiry notices (API 0.45.0). Creating a listing and
-    // its calendar stay on the website.
+    // Listing review and expiry notices (API 0.45.0), and the website's
+    // pages for adding a listing and its calendar.
     case ('agent', 'listings', 2):
       return const InApp(Routes.myListings);
-    case ('agent', 'listings', 3) when s[2] != 'new':
+    case ('agent', 'listings', 3) when s[2] == 'new':
+      return const InApp(Routes.newListing);
+    case ('agent', 'listings', 3):
       return InApp(Routes.myListing(s[2]));
+    case ('agent', 'listings', 4) when s[3] == 'availability':
+      return InApp(Routes.listingCalendar(s[2]));
     // Renewal invoices (API 0.47.0) and the subscription: shown in the app.
     // Nothing is paid here; paying opens the website.
     case ('account', 'invoices', 3):

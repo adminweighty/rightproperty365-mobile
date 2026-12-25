@@ -53,6 +53,8 @@ import '../features/billing/invoices_screens.dart';
 import '../features/billing/subscription_screens.dart';
 import '../features/legal/legal_screens.dart';
 import '../features/listings/manage/my_listings.dart' show ExpiryState;
+import '../features/listings/manage/listing_editor_screens.dart';
+import '../features/listings/manage/listing_extras_screens.dart';
 import '../features/listings/manage/my_listings_screens.dart';
 import '../features/developments/development_screens.dart';
 import '../features/portal/portal_dashboard_screen.dart';
@@ -132,6 +134,12 @@ abstract final class Routes {
   static const myListings = '/my-listings';
   static String myListing(String id) =>
       '/my-listings/${Uri.encodeComponent(id)}';
+
+  /// Adding and editing a listing, its calendar and its hourly hire.
+  static const newListing = '/my-listings/new';
+  static String editListing(String id) => '${myListing(id)}/edit';
+  static String listingCalendar(String id) => '${myListing(id)}/calendar';
+  static String listingHourly(String id) => '${myListing(id)}/hourly';
 
   /// The payer's renewal invoices (API 0.47.0), read-only.
   static const invoices = '/invoices';
@@ -586,9 +594,30 @@ GoRouter buildRouter() => GoRouter(
       ),
       routes: [
         GoRoute(
+          path: 'new',
+          builder: (context, state) => const NewListingScreen(),
+        ),
+        GoRoute(
           path: ':id',
           builder: (context, state) =>
               MyListingScreen(id: state.pathParameters['id']!),
+          routes: [
+            GoRoute(
+              path: 'edit',
+              builder: (context, state) =>
+                  ListingEditorScreen(id: state.pathParameters['id']!),
+            ),
+            GoRoute(
+              path: 'calendar',
+              builder: (context, state) =>
+                  StayCalendarScreen(id: state.pathParameters['id']!),
+            ),
+            GoRoute(
+              path: 'hourly',
+              builder: (context, state) =>
+                  HourlyHireScreen(id: state.pathParameters['id']!),
+            ),
+          ],
         ),
       ],
     ),

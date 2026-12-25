@@ -19,7 +19,7 @@
 		<key>NSCameraUsageDescription</key>
 		<string>To photograph a receipt, a document for an application, or a maintenance problem.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>To show properties near you when you tap Near me. Your location is not stored.</string>
+		<string>To show properties near you when you tap Near me, and to place the map pin of a listing you are adding when you ask for it. Your location is not stored.</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>youtube</string>

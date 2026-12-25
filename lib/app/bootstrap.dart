@@ -33,6 +33,10 @@ import '../features/auth/data/account_security.dart';
 import '../features/auth/data/data_export.dart';
 import '../features/auth/data/time_zone.dart';
 import '../features/billing/invoices.dart';
+import '../features/listings/manage/listing_editor.dart'
+    show ListingEditorRepository;
+import '../features/listings/manage/listing_extras.dart'
+    show ListingExtrasRepository;
 import '../features/listings/manage/my_listings.dart';
 import '../features/contacts/contacts_repository.dart';
 import '../features/appointments/appointment_repository.dart';
@@ -200,6 +204,8 @@ Future<AppServices> bootstrap() async {
     pickSignatureImage: _pickSignatureImage,
     myRequests: ApiMyRequestsRepository(api),
     myListings: MyListingsRepository(api),
+    listingEditor: ListingEditorRepository(api, apiBase: AppConfig.apiBaseUrl),
+    listingExtras: ListingExtrasRepository(api),
     invoices: InvoicesRepository(api),
     security: AccountSecurityRepository(api),
     availability: AvailabilityRepository(api),

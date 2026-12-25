@@ -272,6 +272,26 @@ class ApiClient {
     return ApiResponse(response.statusCode, _decode(response.body));
   }
 
+  /// PUTs raw bytes, for an upload intent (API 0.60.0). [url] is a path of
+  /// this API, sent with the session, or a full address the API handed out
+  /// (a presigned storage address), sent with [headers] only: the session
+  /// token never leaves this API.
+  Future<void> putBytes(
+    String url,
+    List<int> bytes, {
+    Map<String, String> headers = const {},
+  }) async {
+    final own = !url.startsWith('http://') && !url.startsWith('https://');
+    final request = http.Request('PUT', Uri.parse(own ? '$_baseUrl$url' : url))
+      ..headers.addAll({
+        if (own) ..._agentHeader,
+        if (own && bearerToken != null) 'Authorization': 'Bearer $bearerToken',
+        ...headers,
+      })
+      ..bodyBytes = bytes;
+    await _complete(request, uploadTimeout);
+  }
+
   static const uploadTimeout = Duration(seconds: 90);
 
   /// A file, such as a PDF, as bytes. Failures are read from the JSON error

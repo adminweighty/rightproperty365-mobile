@@ -18,6 +18,10 @@ import '../features/auth/data/account_security.dart';
 import '../features/auth/data/data_export.dart';
 import '../features/auth/data/time_zone.dart';
 import '../features/billing/invoices.dart';
+import '../features/listings/manage/listing_editor.dart'
+    show ListingEditorRepository;
+import '../features/listings/manage/listing_extras.dart'
+    show ListingExtrasRepository;
 import '../features/listings/manage/my_listings.dart';
 import '../features/contacts/contacts_repository.dart';
 import '../features/appointments/appointment_repository.dart';
@@ -75,6 +79,8 @@ class AppServices {
     required this.pickSignatureImage,
     required this.myRequests,
     required this.myListings,
+    required this.listingEditor,
+    required this.listingExtras,
     required this.invoices,
     required this.security,
     required this.availability,
@@ -223,6 +229,12 @@ class AppServices {
 
   /// The listings the person manages, with expiry and relist (API 0.45.0).
   final MyListingsRepository myListings;
+
+  /// Creating and editing a listing, with its photos.
+  final ListingEditorRepository listingEditor;
+
+  /// The calendar and stay rules of a short stay, and hire by the hour.
+  final ListingExtrasRepository listingExtras;
 
   /// The payer's renewal invoices, read-only (API 0.47.0).
   final InvoicesRepository invoices;

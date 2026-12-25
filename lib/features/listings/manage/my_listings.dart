@@ -168,8 +168,9 @@ class MyListing {
   String get statusLabel => listingStatusLabel(status);
 }
 
-/// One listing as its advertiser manages it (`GET /v1/me/listings/{id}`).
-/// Editing stays on the website; the app shows the state and offers relist.
+/// One listing as its advertiser manages it (`GET /v1/me/listings/{id}`):
+/// its state and what can be done with it. The content is edited on the
+/// listing editor.
 class ManagedListing {
   const ManagedListing({
     required this.id,
