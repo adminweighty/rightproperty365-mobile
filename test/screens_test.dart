@@ -275,6 +275,12 @@ void main() {
       );
       expect(find.text('Sample Estates'), findsOneWidget);
 
+      // Below the help links now: bring it into view first.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('sign-out')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
 

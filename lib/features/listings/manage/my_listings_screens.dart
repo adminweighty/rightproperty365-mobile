@@ -13,6 +13,7 @@ import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
 import '../../auth/presentation/auth_screens.dart' show FailureBox;
+import '../../analytics/statistics_screen.dart' show ListingStatisticsScreen;
 import 'my_listings.dart';
 import '../../../core/viewer_time.dart';
 
@@ -526,6 +527,18 @@ class _MyListingScreenState extends State<MyListingScreen> {
           },
           icon: const Icon(Icons.edit_outlined),
           label: const Text('Edit details and photos'),
+        ),
+        const SizedBox(height: Space.x2),
+        OutlinedButton.icon(
+          key: const Key('my-listing-statistics'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  ListingStatisticsScreen(listingId: l.id, title: l.title),
+            ),
+          ),
+          icon: const Icon(Icons.query_stats),
+          label: const Text('Statistics'),
         ),
         const SizedBox(height: Space.x2),
         OutlinedButton.icon(

@@ -141,6 +141,7 @@ class _SignedOut extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(Routes.notificationPreferences),
         ),
+        const HelpLinks(),
         const CountVisitsSwitch(),
       ],
     );
@@ -298,6 +299,7 @@ class _SignedIn extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(Routes.accountManagement),
         ),
+        const HelpLinks(),
         const CountVisitsSwitch(),
         const SizedBox(height: Space.x4),
         OutlinedButton(
@@ -401,4 +403,36 @@ class _CountVisitsSwitchState extends State<CountVisitsSwitch> {
       ),
     );
   }
+}
+
+/// Help that needs no account: the questions and answers, and the check
+/// of a signed document.
+class HelpLinks extends StatelessWidget {
+  const HelpLinks({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      ListTile(
+        key: const Key('open-faq'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.help_outline),
+        title: const Text('Questions and answers'),
+        subtitle: const Text('How RightProperty365 works'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(Routes.faq),
+      ),
+      ListTile(
+        key: const Key('open-verify'),
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.verified_outlined),
+        title: const Text('Check a signed document'),
+        subtitle: const Text(
+          'Whether a PDF or a reference is a document completed here',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(Routes.verifyDocument()),
+      ),
+    ],
+  );
 }

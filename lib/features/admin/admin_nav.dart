@@ -317,6 +317,17 @@ const adminGroups = [
       AdminRoles.emailDelivery,
     ),
     AdminPage(
+      'notification-health',
+      'Notification health',
+      Icons.notifications_active_outlined,
+      '/admin/notification-health',
+      [
+        PlatformRole.superAdmin,
+        PlatformRole.platformAdmin,
+        PlatformRole.support,
+      ],
+    ),
+    AdminPage(
       'file-scans',
       'Upload scanning',
       Icons.shield_outlined,

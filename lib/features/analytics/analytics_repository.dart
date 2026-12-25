@@ -156,6 +156,10 @@ class AnalyticsReport {
 abstract interface class AnalyticsRepository {
   /// [period] is `24h`, `7d` or `30d`.
   Future<AnalyticsReport> organisation(String organisationId, String period);
+
+  /// One listing's figures: for its lister, the owner or a manager of its
+  /// organisation, or the agent it is assigned to. Anyone else gets 404.
+  Future<AnalyticsReport> listing(String listingId, String period);
 }
 
 class ApiAnalyticsRepository implements AnalyticsRepository {
@@ -173,4 +177,13 @@ class ApiAnalyticsRepository implements AnalyticsRepository {
       '?period=${Uri.encodeQueryComponent(period)}',
     )).body,
   );
+
+  @override
+  Future<AnalyticsReport> listing(String listingId, String period) async =>
+      AnalyticsReport.fromJson(
+        (await _api.get(
+          '/v1/analytics/listings/${Uri.encodeComponent(listingId)}'
+          '?period=${Uri.encodeQueryComponent(period)}',
+        )).body,
+      );
 }

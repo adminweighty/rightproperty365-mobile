@@ -48,6 +48,7 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
   String? _category;
   bool _started = false;
   int _offerVersion = 0;
+  FeeScheduleResult? _schedule;
 
   @override
   void didChangeDependencies() {
@@ -75,6 +76,40 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
       if (!mounted) return;
       setState(() => _error = e);
     }
+  }
+
+  Future<void> _loadSchedule() async {
+    final repo = PlansAdmin(adminApi(context));
+    FeeScheduleResult? result;
+    final done = await showReasonDialog(
+      context,
+      title: 'Load the fees schedule?',
+      body:
+          'This writes every line of the fees and pricing schedule as a '
+          'package. A package already loaded is brought up to date in '
+          'place; a retired one is left alone.',
+      tickLabel: 'Also retire every package made by hand',
+      tickHint: 'Subscriptions already taken on one run to their end.',
+      confirmLabel: 'Load the schedule',
+      busyLabel: 'Loading…',
+      onConfirm: (input) async {
+        try {
+          result = await repo.loadSchedule(retireOthers: input.ticked);
+          return null;
+        } on ApiFailure catch (failure) {
+          return DialogProblem(
+            failure.isNetwork
+                ? 'We could not reach the service. Try again.'
+                : failure.status == 403
+                ? 'Your administrator role cannot load the schedule.'
+                : failure.message,
+          );
+        }
+      },
+    );
+    if (!done || !mounted) return;
+    setState(() => _schedule = result);
+    await _load();
   }
 
   void _open(Widget screen) {
@@ -121,6 +156,12 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
                 child: const Text('Subscriptions'),
               ),
               if (manage)
+                OutlinedButton(
+                  key: const Key('load-schedule'),
+                  onPressed: _loadSchedule,
+                  child: const Text('Load the fees schedule'),
+                ),
+              if (manage)
                 FilledButton.icon(
                   key: const Key('new-plan'),
                   onPressed: () => _open(const AdminPlanScreen()),
@@ -130,6 +171,21 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
             ],
           ),
         ),
+        if (_schedule case final s?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.x3),
+            child: Semantics(
+              liveRegion: true,
+              child: Notice(
+                'The fees schedule of ${formatDay(s.version)} is loaded.',
+                key: const Key('schedule-loaded'),
+                detail:
+                    '${s.created} created, ${s.updated} updated, '
+                    '${s.retired} retired.'
+                    '${s.skipped.isEmpty ? '' : ' Left as they are because they are retired: ${s.skipped.join(', ')}.'}',
+              ),
+            ),
+          ),
         FoundingOfferCard(key: ValueKey(_offerVersion), canEdit: manage),
         ChipBar<String?>(
           label: 'Package status',

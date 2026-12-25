@@ -360,10 +360,8 @@ void main() {
           findsOne,
         );
       }
-      await tapShown(tester, find.byKey(const Key('report-downloads-web')));
-      expect(test.opened.last.path, '/admin/reports');
       await tapShown(tester, find.byKey(const Key('report-export-web')));
-      expect(test.opened.length, 2);
+      expect(test.opened.single.path, '/admin/reports');
     });
 
     testWidgets('checks the days before asking', (tester) async {

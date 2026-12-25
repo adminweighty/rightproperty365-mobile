@@ -51,6 +51,8 @@ flutter:
     - assets/images/
     # Official logo kit v4.1.
     - assets/brand/
+    # The questions and answers, generated from the website's src/lib/faq.ts.
+    - assets/faq/
     # The font licences travel with the fonts.
     - assets/fonts/signature/GreatVibes-OFL.txt
     - assets/fonts/signature/KaushanScript-OFL.txt

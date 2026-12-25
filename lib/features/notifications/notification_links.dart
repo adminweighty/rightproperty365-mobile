@@ -218,6 +218,12 @@ Future<LinkTarget> resolveNotificationLink(
       return const InApp(Routes.subscription);
     case ('pricing', _, _):
       return const InApp(Routes.pricing);
+    case ('faq', _, _):
+      return InApp(
+        uri.hasFragment ? '${Routes.faq}#${uri.fragment}' : Routes.faq,
+      );
+    case ('verify', _, 1):
+      return InApp(Routes.verifyDocument(uri.queryParameters['reference']));
     // Documents sent for signature.
     case ('agent', 'agreements', 2):
       return const InApp(Routes.agreements);

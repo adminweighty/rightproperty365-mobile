@@ -14,6 +14,7 @@ import '../../saved/saved_widgets.dart';
 import '../../applications/received_applications.dart' show ApplySection;
 import '../../venues/venue_screens.dart' show HourlyBookingSection;
 import 'listing_map_section.dart';
+import 'stay_availability_section.dart';
 import 'video_tour_section.dart';
 import '../../analytics/analytics_tracker.dart';
 import '../../directory/data/profile.dart';
@@ -222,6 +223,8 @@ class _Detail extends StatelessWidget {
                   ),
                   ApplySection(slug: listing.slug),
                 ],
+                if (listing.category == ListingCategory.shortStay)
+                  StayAvailabilitySection(slug: listing.slug),
                 ListingMapSection(listing: listing),
                 VideoTourSection(
                   slug: listing.slug,

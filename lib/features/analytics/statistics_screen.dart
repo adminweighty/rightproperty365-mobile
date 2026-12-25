@@ -163,8 +163,97 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 }
 
+/// The same figures for one listing, opened from the listing's own page.
+class ListingStatisticsScreen extends StatefulWidget {
+  const ListingStatisticsScreen({
+    super.key,
+    required this.listingId,
+    required this.title,
+  });
+
+  final String listingId;
+  final String title;
+
+  @override
+  State<ListingStatisticsScreen> createState() =>
+      _ListingStatisticsScreenState();
+}
+
+class _ListingStatisticsScreenState extends State<ListingStatisticsScreen> {
+  String _period = '30d';
+  Future<AnalyticsReport>? _report;
+
+  Future<AnalyticsReport> _load() =>
+      AppScope.of(context).analyticsReports.listing(widget.listingId, _period);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _report ??= _load();
+  }
+
+  void _reload() => setState(() {
+    _report = _load();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Listing statistics')),
+      body: ListView(
+        padding: const EdgeInsets.all(Space.x4),
+        children: [
+          Text(widget.title, style: text.titleLarge),
+          const SizedBox(height: Space.x3),
+          SegmentedButton<String>(
+            key: const Key('statistics-period'),
+            segments: const [
+              ButtonSegment(value: '24h', label: Text('24 hours')),
+              ButtonSegment(value: '7d', label: Text('7 days')),
+              ButtonSegment(value: '30d', label: Text('30 days')),
+            ],
+            selected: {_period},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) {
+              _period = s.first;
+              _reload();
+            },
+          ),
+          const SizedBox(height: Space.x4),
+          AsyncView<AnalyticsReport>(
+            future: _report!,
+            onRetry: _reload,
+            builder: (context, report) => _Report(
+              report,
+              reportsPath:
+                  '/agent/analytics/listings/'
+                  '${Uri.encodeComponent(widget.listingId)}',
+              onOpenWeb: (path) =>
+                  AppScope.of(context)
+                      .openLink(Uri.parse('${AppConfig.webBaseUrl}$path')),
+            ),
+          ),
+          const SizedBox(height: Space.x4),
+          Text(
+            'These figures are counted by RightProperty365 itself. They are not Google Analytics figures.',
+            style: text.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Report extends StatelessWidget {
-  const _Report(this.report, {required this.onOpenWeb});
+  const _Report(
+    this.report, {
+    required this.onOpenWeb,
+    this.reportsPath = '/agent/analytics',
+  });
+
+  /// The website page with the longer ranges and the exports.
+  final String reportsPath;
 
   final AnalyticsReport report;
   final Future<void> Function(String path) onOpenWeb;
@@ -333,7 +422,7 @@ class _Report extends StatelessWidget {
               child: const Text('How we count'),
             ),
             TextButton(
-              onPressed: () => onOpenWeb('/agent/analytics'),
+              onPressed: () => onOpenWeb(reportsPath),
               child: const Text('Detailed reports on the website'),
             ),
           ],

@@ -465,6 +465,16 @@ List<SelectOption<String>> planCurrencyOptions(List<Country> countries) {
   ];
 }
 
+/// What loading the fees schedule did. [skipped] are the codes of retired
+/// packages, which are never changed.
+typedef FeeScheduleResult = ({
+  String version,
+  int created,
+  int updated,
+  int retired,
+  List<String> skipped,
+});
+
 /// The subscription plans, as administrators manage them. Throws
 /// [ApiFailure].
 class PlansAdmin {
@@ -490,6 +500,27 @@ class PlansAdmin {
 
   Future<SubscriptionPlan> retire(String id) async =>
       _plan((await _api.post('$_base/${Uri.encodeComponent(id)}/retire')).body);
+
+  /// Writes the fees and pricing schedule as packages, found by their
+  /// code: loading again changes them in place (API 0.70.0). With
+  /// [retireOthers] every package made by hand is retired; subscriptions
+  /// already taken on one run to their end.
+  Future<FeeScheduleResult> loadSchedule({required bool retireOthers}) async {
+    final body = (await _api.postJson('$_base/schedule', {
+      'retire_others': retireOthers,
+    })).body;
+    final s = body['schedule'] as Map<String, dynamic>? ?? body;
+    int n(String key) => (s[key] as num?)?.toInt() ?? 0;
+    return (
+      version: s['version'] as String? ?? '',
+      created: n('created'),
+      updated: n('updated'),
+      retired: n('retired'),
+      skipped: [
+        for (final code in (s['skipped'] as List?) ?? const []) '$code',
+      ],
+    );
+  }
 
   /// The names of the account roles (`GET /v1/reference`, set
   /// `account_roles`). Empty when it cannot be read.

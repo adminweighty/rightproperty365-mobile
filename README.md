@@ -252,6 +252,20 @@ Application forms (`/agent/forms`) are under Application forms: an organisation'
 
 On the Team screen an owner or manager opens Branches (add, rename, archive, pin a member to one), Join requests (approve, or decline with a reason) and the Activity log from the menu. In Contacts they import a CSV (a preview of every row first, then only the new rows are created) and export the book as a CSV; anyone who can change contacts merges a duplicate into a contact after a warning that it cannot be undone. Tying a listing to a branch stays on the website.
 
+### Questions and answers, and checking a document
+
+Account has two entries that need no sign-in: "Questions and answers" (the website's /faq) and "Check a signed document" (the website's /verify: a reference, or a PDF compared byte for byte). Links to `/faq` and `/verify` open them in the app.
+
+The questions are bundled as `assets/faq/faq.json`, generated from the website's `src/lib/faq.ts` so both say the same. After the website's questions change, run this from the app's folder and commit the result:
+
+```
+node tool/faq-gen.js <path to the website repo> assets/faq/faq.json
+```
+
+A short stay's public page shows "Availability": the next 90 nights, free or not, with the same in words. It reserves nothing. A lister opens "Statistics" on one of their listings for that listing's own figures.
+
+Administrators: Reports downloads each CSV in the app, Pricing packages has "Load the fees schedule", and Insights has "Notification health".
+
 - **What shows comes from the dashboard.** `GET /v1/me/dashboard` decides the "Your work" tiles on the Account tab: Documents to sign and My signature for everyone signed in, Leases when `capabilities.creates_leases`, a Team tile per organisation with `can_manage_team`, and Join a team for professional accounts. The API checks every action again.
 - **Teams.** Members with their role, job title, open enquiries and status; an Agency Principal or Administrator changes a role (only to the API's `allowed_roles`), the job title, suspends, reactivates or removes, and invites by email with a role (an owner: administrator, agent or staff; an administrator: agent or staff). Pending invitations can be cancelled. Refusals such as `ROLE_NOT_ALLOWED` or `LAST_OWNER` are said in plain words (`teamMessage`).
 - **Invitations.** `/invitations/{token}` matches the emailed link, and the Join a team screen accepts a pasted link. It shows the agency, role and inviter before signing in, then accepts with `POST /v1/invitations/{token}/accept`.

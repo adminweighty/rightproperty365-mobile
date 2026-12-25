@@ -119,6 +119,8 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
   bool _loading = true;
   int _asked = 0;
   bool _started = false;
+  String? _downloading;
+  ({String message, bool ok})? _downloadNote;
 
   @override
   void didChangeDependencies() {
@@ -211,6 +213,53 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       if (c.code == code) return c.name;
     }
     return code;
+  }
+
+  /// Saves one spreadsheet for the dates and country on screen.
+  Future<void> _download(String kind) async {
+    final services = AppScope.of(context);
+    final api = adminApi(context);
+    setState(() {
+      _downloading = kind;
+      _downloadNote = null;
+    });
+    ({String message, bool ok})? note;
+    try {
+      final bytes = await api.getBytes(
+        withQuery('/v1/admin/reports/$kind.csv', {
+          'from': _from,
+          'to': _to,
+          'market': _market,
+        }),
+      );
+      final saved = await services.saveFile(
+        name: '$kind-${_report?.from ?? 'from'}-to-${_report?.to ?? 'to'}.csv',
+        bytes: bytes,
+        mimeType: 'text/csv',
+      );
+      if (saved) {
+        note = (
+          message:
+              'Saved. Keep the file somewhere safe and delete it when you '
+              'are done.',
+          ok: true,
+        );
+      }
+    } on ApiFailure catch (failure) {
+      note = (
+        message: failure.isNetwork
+            ? 'We could not reach the service. Try again.'
+            : failure.status == 403
+            ? 'Your administrator role cannot download this file.'
+            : failure.message,
+        ok: false,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _downloading = null;
+      _downloadNote = note;
+    });
   }
 
   void _openWebsite() {
@@ -402,31 +451,41 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
             for (final d in exports)
               Padding(
                 key: Key('report-download-${d.kind}'),
-                padding: const EdgeInsets.only(bottom: Space.x2),
-                child: MergeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(d.label, style: text.titleSmall),
-                      MetaText(d.note),
-                    ],
-                  ),
+                padding: const EdgeInsets.only(bottom: Space.x3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    MergeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(d.label, style: text.titleSmall),
+                          MetaText(d.note),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      key: Key('report-download-${d.kind}-save'),
+                      icon: const Icon(Icons.download_outlined),
+                      label: Text(
+                        _downloading == d.kind ? 'Downloading…' : 'Download',
+                      ),
+                      onPressed: _downloading == null
+                          ? () => _download(d.kind)
+                          : null,
+                    ),
+                  ],
                 ),
               ),
-            const Text(
-              'Download them on the website, where you are signed in as an '
-              'administrator.',
-            ),
-            const SizedBox(height: Space.x3),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                key: const Key('report-downloads-web'),
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Open on the website'),
-                onPressed: _openWebsite,
+            if (_downloadNote case final note?)
+              Semantics(
+                liveRegion: true,
+                child: Notice(
+                  note.message,
+                  key: const Key('report-download-note'),
+                  tone: note.ok ? Tone.success : Tone.danger,
+                ),
               ),
-            ),
           ],
         ),
       for (final (i, s) in reportSections.indexed)

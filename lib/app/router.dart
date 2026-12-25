@@ -8,6 +8,8 @@ import '../features/auth/presentation/data_export_screen.dart';
 import '../features/auth/presentation/time_zone_screen.dart';
 import '../features/activity/my_request_screen.dart';
 import '../features/analytics/statistics_screen.dart';
+import '../features/help/faq_screen.dart';
+import '../features/signing/verify_document_screen.dart';
 import '../features/ledger/books_screens.dart';
 import '../features/notifications/link_opener.dart';
 import '../features/notifications/notifications_screens.dart';
@@ -174,6 +176,17 @@ abstract final class Routes {
   /// own path).
   static const subscription = '/subscription';
   static const pricing = '/pricing';
+
+  /// Questions and answers; `#id` opens one question.
+  static const faq = '/faq';
+
+  /// The public check of a signed document.
+  static String verifyDocument([String? reference]) => reference == null
+      ? '/verify'
+      : Uri(
+          path: '/verify',
+          queryParameters: {'reference': reference},
+        ).toString();
   static String invoice(String id) => '/invoices/${Uri.encodeComponent(id)}';
 
   /// Development projects (API 0.44.0), at the website's own paths.
@@ -618,6 +631,17 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/subscription',
       builder: (context, state) => const SubscriptionScreen(),
+    ),
+    GoRoute(
+      path: '/faq',
+      builder: (context, state) =>
+          FaqScreen(open: state.uri.hasFragment ? state.uri.fragment : null),
+    ),
+    GoRoute(
+      path: '/verify',
+      builder: (context, state) => VerifyDocumentScreen(
+        reference: state.uri.queryParameters['reference'],
+      ),
     ),
     GoRoute(
       path: '/pricing',

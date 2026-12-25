@@ -17,6 +17,7 @@ import 'insights/file_scans_screen.dart';
 import 'insights/reports_screen.dart';
 import 'kit/admin_widgets.dart' show pushAdmin;
 import 'reviews/development_reviews_screens.dart';
+import 'insights/notification_health_screen.dart';
 import 'reviews/listing_reports_screen.dart';
 import 'reviews/listing_reviews_screens.dart';
 import 'reviews/provider_reviews_screen.dart';
@@ -55,6 +56,7 @@ final Map<String, Widget Function()> nativeAdminPages = {
   'analytics': () => const AdminAnalyticsScreen(),
   'email-deliveries': () => const AdminEmailDeliveriesScreen(),
   'file-scans': () => const AdminFileScansScreen(),
+  'notification-health': () => const AdminNotificationHealthScreen(),
   'audit': () => const AdminAuditScreen(),
 };
 
