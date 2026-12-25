@@ -149,7 +149,6 @@ void main() {
 
     test('a path with no screen in the app opens the notifications', () async {
       for (final link in [
-        '/pricing',
         '/about/team',
         '/listings/a/b/c',
         '/admin/notifications',
@@ -267,10 +266,10 @@ void main() {
 
       push.arriving.add(
         const PushMessage(
-          title: 'New prices',
-          body: 'See what changed.',
+          title: 'Meet the team',
+          body: 'See who we are.',
           type: 'ANNOUNCEMENT',
-          link: '/pricing',
+          link: '/about/team',
           notificationId: 'n-9',
         ),
       );

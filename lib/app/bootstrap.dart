@@ -46,6 +46,7 @@ import '../features/properties/rent_repository.dart';
 import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
+import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
 import '../features/venues/venue_repository.dart';
@@ -148,6 +149,7 @@ Future<AppServices> bootstrap() async {
     venues: VenueRepository(api),
     tradesmen: TradesmenRepository(api, apiBase: AppConfig.apiBaseUrl),
     myProfiles: MyProfilesRepository(api, apiBase: AppConfig.apiBaseUrl),
+    subscriptions: MySubscriptionsRepository(api),
     ledger: LedgerRepository(api),
     properties: PropertiesRepository(api),
     rent: RentRepository(api),

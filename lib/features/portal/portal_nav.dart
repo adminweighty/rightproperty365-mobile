@@ -192,6 +192,13 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           myProfilesTitle,
           Routes.myProfiles,
         ),
+      page(
+        'subscription',
+        Icons.workspace_premium_outlined,
+        'Subscription',
+        Routes.subscription,
+      ),
+      page('pricing', Icons.sell_outlined, 'Prices', Routes.pricing),
       if (work.receivesInvoices)
         page(
           'invoices',

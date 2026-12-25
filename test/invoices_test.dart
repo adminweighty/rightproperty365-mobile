@@ -354,7 +354,7 @@ void main() {
     });
   });
 
-  test('invoice and subscription links open the invoices, never the '
+  test('invoice and subscription links open in the app, never the '
       'payment page', () async {
     final app = TestServices();
     Future<String> where(String link) async =>
@@ -364,7 +364,7 @@ void main() {
         };
     expect(await where('/account/invoices/inv-1'), Routes.invoice('inv-1'));
     expect(await where('/account/invoices'), Routes.invoices);
-    expect(await where('/account/subscription'), Routes.invoices);
-    expect(await where('/account/subscriptions/sub-9'), Routes.invoices);
+    expect(await where('/account/subscription'), Routes.subscription);
+    expect(await where('/account/subscriptions/sub-9'), Routes.subscription);
   });
 }

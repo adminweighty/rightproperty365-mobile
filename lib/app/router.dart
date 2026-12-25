@@ -50,6 +50,7 @@ import '../features/listings/presentation/search_screen.dart';
 import '../features/property_requests/presentation/property_request_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/billing/invoices_screens.dart';
+import '../features/billing/subscription_screens.dart';
 import '../features/legal/legal_screens.dart';
 import '../features/listings/manage/my_listings.dart' show ExpiryState;
 import '../features/listings/manage/my_listings_screens.dart';
@@ -134,6 +135,11 @@ abstract final class Routes {
 
   /// The payer's renewal invoices (API 0.47.0), read-only.
   static const invoices = '/invoices';
+
+  /// The account's subscriptions, and the price list (at the website's
+  /// own path).
+  static const subscription = '/subscription';
+  static const pricing = '/pricing';
   static String invoice(String id) => '/invoices/${Uri.encodeComponent(id)}';
 
   /// Development projects (API 0.44.0), at the website's own paths.
@@ -542,6 +548,22 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/notification-preferences',
       builder: (context, state) => const NotificationPreferencesScreen(),
+    ),
+    GoRoute(
+      path: '/subscription',
+      builder: (context, state) => const SubscriptionScreen(),
+    ),
+    GoRoute(
+      path: '/pricing',
+      builder: (context, state) => const PricingScreen(),
+      routes: [
+        // The website's /pricing/{country}: the app's list is the same in
+        // every country.
+        GoRoute(
+          path: ':country',
+          builder: (context, state) => const PricingScreen(),
+        ),
+      ],
     ),
     GoRoute(
       path: '/invoices',

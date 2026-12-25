@@ -67,6 +67,8 @@
                 <data android:pathPrefix="/developments/"/>
                 <data android:path="/tradesmen"/>
                 <data android:path="/venues"/>
+                <data android:path="/pricing"/>
+                <data android:pathPrefix="/pricing/"/>
             </intent-filter>
 
             <!-- App-only links, for example rightproperty365://app/verify-email?token=...
