@@ -1443,9 +1443,9 @@ class _Workspace extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.verified_user_outlined),
               title: Text(o.roleLabel),
-              subtitle: Text(
-                '${o.statusLabel}. Continue your application on the website.',
-              ),
+              subtitle: Text(o.statusLabel),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.verification),
             ),
           _gap,
         ],

@@ -11,6 +11,8 @@ import '../features/analytics/statistics_screen.dart';
 import '../features/ledger/books_screens.dart';
 import '../features/notifications/link_opener.dart';
 import '../features/notifications/notifications_screens.dart';
+import '../features/onboarding/onboarding.dart' show roleOfSlug, roleSlug;
+import '../features/onboarding/onboarding_screens.dart';
 import '../features/properties/properties_repository.dart';
 import '../features/properties/properties_screens.dart';
 import '../features/properties/maintenance_screens.dart';
@@ -143,6 +145,12 @@ abstract final class Routes {
 
   /// The payer's renewal invoices (API 0.47.0), read-only.
   static const invoices = '/invoices';
+
+  /// Role verification: the applications, and one role's form (the role
+  /// as in the website's address, for example `service-provider`).
+  static const verification = '/verification';
+  static String verificationRole(String role) =>
+      '/verification/${roleSlug(role)}';
 
   /// The account's subscriptions, and the price list (at the website's
   /// own path).
@@ -556,6 +564,18 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/notification-preferences',
       builder: (context, state) => const NotificationPreferencesScreen(),
+    ),
+    GoRoute(
+      path: '/verification',
+      builder: (context, state) => const VerificationScreen(),
+      routes: [
+        GoRoute(
+          path: ':role',
+          builder: (context, state) => VerificationFormScreen(
+            role: roleOfSlug(state.pathParameters['role']!),
+          ),
+        ),
+      ],
     ),
     GoRoute(
       path: '/subscription',

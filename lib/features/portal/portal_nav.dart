@@ -193,6 +193,12 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           Routes.myProfiles,
         ),
       page(
+        'verification',
+        Icons.verified_user_outlined,
+        'Role verification',
+        Routes.verification,
+      ),
+      page(
         'subscription',
         Icons.workspace_premium_outlined,
         'Subscription',

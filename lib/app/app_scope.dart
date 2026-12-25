@@ -37,6 +37,7 @@ import '../features/properties/rent_repository.dart';
 import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
+import '../features/onboarding/onboarding.dart' show OnboardingRepository;
 import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
@@ -106,6 +107,7 @@ class AppServices {
     required this.tradesmen,
     required this.myProfiles,
     required this.subscriptions,
+    required this.onboarding,
     required this.ledger,
     required this.properties,
     required this.rent,
@@ -155,6 +157,9 @@ class AppServices {
   /// The account's own subscriptions and the price list. View, withdraw
   /// and renew only: choosing a plan and paying are on the website.
   final MySubscriptionsRepository subscriptions;
+
+  /// Role verification: the person's applications and their documents.
+  final OnboardingRepository onboarding;
 
   /// The organisation's (or direct owner's) own books.
   final LedgerRepository ledger;

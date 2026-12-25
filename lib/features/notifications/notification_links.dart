@@ -187,6 +187,11 @@ Future<LinkTarget> resolveNotificationLink(
       return const InApp(Routes.dataExport);
     case ('account', 'security', _):
       return const InApp(Routes.accountSecurity);
+    // Role verification: the website's /onboarding and /onboarding/{role}.
+    case ('onboarding', null, _):
+      return const InApp(Routes.verification);
+    case ('onboarding', final String role, 2):
+      return InApp(Routes.verificationRole(role));
     // Listing review and expiry notices (API 0.45.0), and the website's
     // pages for adding a listing and its calendar.
     case ('agent', 'listings', 2):

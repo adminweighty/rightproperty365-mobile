@@ -218,6 +218,7 @@ class ApiClient {
     required List<int> bytes,
     required String fileName,
     String? contentType,
+    Map<String, String> fields = const {},
   }) => _sendFile(
     'POST',
     path,
@@ -225,6 +226,7 @@ class ApiClient {
     bytes: bytes,
     fileName: fileName,
     contentType: contentType,
+    fields: fields,
   );
 
   /// [postFile] for a route that replaces what is there (a logo).
@@ -250,8 +252,10 @@ class ApiClient {
     required List<int> bytes,
     required String fileName,
     String? contentType,
+    Map<String, String> fields = const {},
   }) async {
     final request = http.MultipartRequest(method, Uri.parse('$_baseUrl$path'))
+      ..fields.addAll(fields)
       ..headers.addAll({
         'Accept': 'application/json',
         ..._agentHeader,
