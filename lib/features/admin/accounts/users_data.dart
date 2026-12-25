@@ -44,7 +44,15 @@ import '../kit/admin_widgets.dart' show Tone;
   };
 }
 
-const periodLabels = {'QUARTERLY': 'Quarterly', 'YEARLY': 'Yearly'};
+const periodLabels = {
+  'ONE_OFF': 'One-off',
+  'WEEKLY': 'Weekly',
+  'FORTNIGHTLY': 'Fortnightly',
+  'MONTHLY': 'Monthly',
+  'TWO_MONTHS': 'Every 2 months',
+  'QUARTERLY': 'Quarterly',
+  'YEARLY': 'Yearly',
+};
 
 /// Audit actions in words.
 const auditActionLabels = {

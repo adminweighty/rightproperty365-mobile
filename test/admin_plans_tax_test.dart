@@ -542,6 +542,10 @@ void main() {
           {'currency_code': 'ZAR', 'period': 'YEARLY', 'amount': '100'},
         ],
         'sort_order': -3,
+        'category': 'LISTINGS',
+        'code': '',
+        'unit_label': '',
+        'offer_ends_on': '',
       });
       expect(
         find.text('The package was created. It is offered at once.'),
@@ -739,6 +743,158 @@ void main() {
       );
     });
 
+    testWidgets('API 0.70.0: category, code, units and the offer day', (
+      tester,
+    ) async {
+      Map<String, dynamic> schedule() => planJson(name: 'Owner Single Let')
+        ..addAll(const {
+          'subscriber_kind': 'ANY',
+          'code': 'OWNER_SINGLE_LET',
+          'category': 'HOSTING',
+          'category_label': 'Hosts, venues and developments',
+          'unit_label': 'property',
+          'min_units': 2,
+          'max_units': 10,
+          'offer_ends_on': '2026-12-30',
+        });
+      final plan = SubscriptionPlan.fromJson(schedule());
+      expect(plan.code, 'OWNER_SINGLE_LET');
+      expect(plan.perUnit, isTrue);
+      expect(plan.unitsText, 'Per property, 2 to 10');
+      expect(
+        SubscriptionPlan.fromJson(schedule()..['max_units'] = null).unitsText,
+        'Per property, 2 or more',
+      );
+      final plain = SubscriptionPlan.fromJson(planJson());
+      expect(plain.category, 'LISTINGS');
+      expect(plain.code, isNull);
+      expect(plain.unitsText, '');
+      expect(planCategoryLabel('CHECK'), 'Checks and verification');
+      expect(planCategoryLabel('NEW_ONE', 'New ones'), 'New ones');
+      expect(subscriberKindLabels['ANY'], 'For a person or an organisation');
+      expect(
+        planActionMessage(
+          const ApiFailure(status: 409, code: 'PLAN_OFFER_ENDED', message: 'x'),
+        ),
+        contains('has ended'),
+      );
+
+      // A Platform Administrator changes packages (API 0.65.1).
+      final test = await adminSignedIn(
+        {
+          'GET /v1/admin/subscription-plans': (_) => plansJson(
+            plans: [
+              planJson(id: 'p-0'),
+              schedule(),
+            ],
+          ),
+          'GET /v1/admin/founding-offer': (_) => foundingJson(),
+          'GET /v1/admin/subscription-plans/p-1': (_) => {'plan': schedule()},
+          'PATCH /v1/admin/subscription-plans/p-1': (_) => {'plan': schedule()},
+        },
+        roles: ['PLATFORM_ADMIN'],
+      );
+      await pumpTall(tester, test, const AdminPlansScreen());
+      // Grouped by category, with the schedule's own details.
+      expect(find.byKey(const Key('plan-group-LISTINGS')), findsOneWidget);
+      expect(find.byKey(const Key('plan-group-HOSTING')), findsOneWidget);
+      expect(
+        find.text(
+          'OWNER_SINGLE_LET · Per property, 2 to 10 · Offer ends 30 Dec 2026',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('For a person or an organisation'), findsOneWidget);
+      await tapShown(tester, find.byKey(const Key('plan-category-HOSTING')));
+      expect(find.text('Agent Pro'), findsNothing);
+      expect(find.text('Owner Single Let'), findsOneWidget);
+
+      await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
+      expect(find.byKey(const Key('plan-save')), findsOneWidget);
+      // Saved untouched, the new fields go back as they came.
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      var body = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').single,
+      );
+      expect(body['subscriber_kind'], 'ANY');
+      expect(body['category'], 'HOSTING');
+      expect(body['code'], 'OWNER_SINGLE_LET');
+      expect(body['unit_label'], 'property');
+      expect(body['min_units'], 2);
+      expect(body['max_units'], 10);
+      expect(body['offer_ends_on'], '2026-12-30');
+
+      await enter(tester, find.byKey(const Key('plan-code')), 'bad code');
+      await enter(tester, find.byKey(const Key('plan-min_units')), '0');
+      await enter(tester, find.byKey(const Key('plan-max_units')), '200000');
+      await enter(
+        tester,
+        find.byKey(const Key('plan-offer_ends_on')),
+        '2026-02-30',
+      );
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(find.textContaining('Use 2 to 48 capital letters'), findsOne);
+      expect(find.text('Enter a whole number from 1 to 100,000.'), findsOne);
+      expect(find.textContaining('from the fewest units to 100,000'), findsOne);
+      expect(find.textContaining('Enter the date as year-month-day'), findsOne);
+      expect(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1'),
+        hasLength(1),
+      );
+
+      // No upper limit, no code, no end, in another category.
+      await enter(tester, find.byKey(const Key('plan-code')), '');
+      await enter(tester, find.byKey(const Key('plan-min_units')), '');
+      await enter(tester, find.byKey(const Key('plan-max_units')), '');
+      await enter(tester, find.byKey(const Key('plan-offer_ends_on')), '');
+      await pick(tester, byKeyPrefix('plan-category-field-').first, 'Add-ons');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      body = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').last,
+      );
+      expect(body['category'], 'ADDON');
+      expect(body['code'], '');
+      expect(body['min_units'], 1);
+      expect(body['max_units'], 0);
+      expect(body['offer_ends_on'], '');
+    });
+
+    testWidgets('a flat price sends no units; a listings package priced per '
+        'property needs no listing limit', (tester) async {
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/subscription-plans/p-1': (_) => {
+          'plan': planJson()..['features'] = <Object>[],
+        },
+        'PATCH /v1/admin/subscription-plans/p-1': (_) => {'plan': planJson()},
+      });
+      await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        find.text('Enter the most active listings, or tick Unlimited.'),
+        findsOneWidget,
+      );
+      await enter(tester, find.byKey(const Key('plan-unit_label')), 'Property');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      final body = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').single,
+      );
+      expect(body['unit_label'], 'property');
+      expect(body['min_units'], 1);
+      expect(body['max_units'], 0);
+      expect(body['features'], isEmpty);
+
+      // The answer has its limits again; with no unit the price is flat.
+      await enter(tester, find.byKey(const Key('plan-unit_label')), '');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      final flat = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').last,
+      );
+      expect(flat['unit_label'], '');
+      expect(flat.containsKey('min_units'), isFalse);
+      expect(flat.containsKey('max_units'), isFalse);
+    });
+
     testWidgets('retires a plan', (tester) async {
       var answer = 0;
       final test = await adminSignedIn({
@@ -789,8 +945,8 @@ void main() {
       await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
       expect(
         find.text(
-          'Read-only. Finance Administrators and Super Administrators change '
-          'packages.',
+          'Read-only. Super Administrators, Finance Administrators and '
+          'Platform Administrators change packages.',
         ),
         findsOneWidget,
       );

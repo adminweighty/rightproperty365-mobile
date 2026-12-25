@@ -10,6 +10,7 @@ import '../admin_nav.dart';
 import '../kit/admin_countries.dart';
 import '../kit/admin_format.dart';
 import '../kit/admin_widgets.dart';
+import 'plans_data.dart' show planCategoryLabel;
 import 'subscriptions_data.dart';
 
 const _listIntro =
@@ -155,9 +156,8 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
           label: 'Period',
           anyLabel: 'Any period',
           value: _draftPeriod,
-          options: const [
-            SelectOption('QUARTERLY', 'Quarterly'),
-            SelectOption('YEARLY', 'Yearly'),
+          options: [
+            for (final p in periodLabels.entries) SelectOption(p.key, p.value),
           ],
           onChanged: (v) => _draftPeriod = v,
         ),
@@ -227,7 +227,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         Text('${s.subscriber.name} ${kindText(s.subscriber.kind)}'),
         MetaText(
           [
-            s.planName,
+            s.planText,
             s.periodLabel,
             s.amountText,
             _country(s.marketCode),
@@ -742,6 +742,9 @@ class _AdminSubscriptionScreenState extends State<AdminSubscriptionScreen> {
               ? s.periodLabel
               : '${s.periodLabel} (${periodLengths[s.period]})',
         ),
+        if (s.category.isNotEmpty)
+          LabelValue('Category', planCategoryLabel(s.category)),
+        if (s.quantityText != null) LabelValue('Quantity', s.quantityText!),
         LabelValue(
           'Amount',
           s.founding ? '${s.amountText} (founding price)' : s.amountText,

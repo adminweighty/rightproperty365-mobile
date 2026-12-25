@@ -405,7 +405,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Super Administrators and Finance'),
+        find.textContaining(
+          'Super Administrators, Finance Administrators and Platform',
+        ),
         findsOneWidget,
       );
     });

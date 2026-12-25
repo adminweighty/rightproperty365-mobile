@@ -18,7 +18,24 @@ const activeListingsFeature = 'MAX_ACTIVE_LISTINGS';
 const subscriberKindLabels = {
   'INDIVIDUAL': 'For a person',
   'ORGANISATION': 'For an organisation',
+  'ANY': 'For a person or an organisation',
 };
+
+/// The plan categories (API 0.70.0), in the order they are shown.
+const planCategoryLabels = {
+  'LISTINGS': 'Listings',
+  'HOSTING': 'Hosts, venues and developments',
+  'DIRECTORY': 'Directory profiles',
+  'SEEKER': 'Property seekers',
+  'CHECK': 'Checks and verification',
+  'ADDON': 'Add-ons',
+};
+
+/// A category's name: the known label, else the API's, else the code in
+/// words.
+String planCategoryLabel(String code, [String? apiLabel]) =>
+    planCategoryLabels[code] ??
+    (apiLabel != null && apiLabel.isNotEmpty ? apiLabel : titleFromCode(code));
 
 /// A limit's name: the known label, else the API's, else the code in words.
 String featureLabel(String code, [String? apiLabel]) =>
@@ -133,6 +150,13 @@ class SubscriptionPlan {
     this.status = 'ACTIVE',
     this.sortOrder = 0,
     this.packageCode,
+    this.code,
+    this.category = 'LISTINGS',
+    this.categoryLabel,
+    this.unitLabel,
+    this.minUnits = 1,
+    this.maxUnits,
+    this.offerEndsOn,
     this.createdAt = '',
     this.updatedAt = '',
     this.retiredAt,
@@ -163,6 +187,13 @@ class SubscriptionPlan {
         status: json['status'] as String? ?? 'ACTIVE',
         sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
         packageCode: json['package_code'] as String?,
+        code: _text(json['code']),
+        category: _text(json['category']) ?? 'LISTINGS',
+        categoryLabel: _text(json['category_label']),
+        unitLabel: _text(json['unit_label']),
+        minUnits: (json['min_units'] as num?)?.toInt() ?? 1,
+        maxUnits: (json['max_units'] as num?)?.toInt(),
+        offerEndsOn: _text(json['offer_ends_on']),
         createdAt: json['created_at'] as String? ?? '',
         updatedAt: json['updated_at'] as String? ?? '',
         retiredAt: json['retired_at'] as String?,
@@ -172,7 +203,7 @@ class SubscriptionPlan {
   final String name;
   final String description;
 
-  /// `INDIVIDUAL` or `ORGANISATION`.
+  /// `INDIVIDUAL`, `ORGANISATION` or `ANY` (API 0.70.0).
   final String subscriberKind;
   final List<String> eligibleRoles;
   final List<PlanFeature> features;
@@ -186,6 +217,41 @@ class SubscriptionPlan {
   /// The listing package that enforces the limit; it follows this package
   /// (API 0.63.0) and is no longer typed by administrators.
   final String? packageCode;
+
+  /// The plan's stable name, such as `FOUNDING_AGENT` (API 0.70.0); null
+  /// on a hand-made plan.
+  final String? code;
+
+  /// One of [planCategoryLabels]' codes.
+  final String category;
+  final String? categoryLabel;
+
+  /// What each price is per, such as "property"; null when the price is
+  /// flat.
+  final String? unitLabel;
+
+  /// The fewest and the most units that can be bought; null: no upper
+  /// limit.
+  final int minUnits;
+  final int? maxUnits;
+
+  /// The last day the plan can be taken (`YYYY-MM-DD`); null: no end.
+  final String? offerEndsOn;
+
+  bool get perUnit => unitLabel != null;
+
+  /// "Per property, 1 to 10" / "Per room, 3 or more"; empty for a flat
+  /// price.
+  String get unitsText {
+    if (unitLabel == null) return '';
+    final range = maxUnits == null
+        ? '$minUnits or more'
+        : maxUnits == minUnits
+        ? '$minUnits'
+        : '$minUnits to $maxUnits';
+    return 'Per $unitLabel, $range';
+  }
+
   final String createdAt;
   final String updatedAt;
   final String? retiredAt;
@@ -228,6 +294,8 @@ class AdminPlans {
   final List<String> featureCodes;
   final List<String> professionalRoles;
 }
+
+String? _text(Object? v) => v is String && v.isNotEmpty ? v : null;
 
 /// "Offered" or "Retired".
 String planStatusLabel(String status) =>
@@ -323,6 +391,8 @@ const planActionMessages = {
       'There is already a subscription in force or paid for later. Renew it '
       'when renewal opens.',
   'PLAN_NOT_AVAILABLE': 'This plan is no longer offered.',
+  'PLAN_OFFER_ENDED':
+      'The offer for this plan has ended, so it can no longer be taken.',
   'PRICE_NOT_AVAILABLE':
       'This plan has no price in that currency for that period.',
   'PLAN_NOT_FOUND': 'We could not find that plan.',
@@ -358,6 +428,12 @@ const planFieldLabels = {
   'prices': 'Prices',
   'sort_order': 'Sort order',
   'package_code': 'Listing package code',
+  'code': 'Code',
+  'category': 'Category',
+  'unit_label': 'Priced per',
+  'min_units': 'Fewest units',
+  'max_units': 'Most units',
+  'offer_ends_on': 'Offer ends on',
 };
 
 const _commonCurrencies = ['USD', 'ZAR', 'GBP', 'EUR', 'ZWG'];
@@ -440,7 +516,8 @@ class PlansAdmin {
   Future<FoundingOffer> founding() async =>
       FoundingOffer.fromJson((await _api.get(_founding)).body);
 
-  /// Changes the founding offer (SUPER_ADMIN and FINANCE_ADMIN).
+  /// Changes the founding offer (SUPER_ADMIN, FINANCE_ADMIN and
+  /// PLATFORM_ADMIN).
   Future<FoundingOffer> setFounding({
     required bool enabled,
     required int places,

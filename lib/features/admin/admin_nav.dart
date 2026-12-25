@@ -50,9 +50,13 @@ abstract final class AdminRoles {
     PlatformRole.platformAdmin,
     PlatformRole.support,
   ];
+
+  /// Changes plans and the founding offer, and records, approves, rejects,
+  /// cancels and refunds (PLATFORM_ADMIN since API 0.65.1 and 0.70.0).
   static const subscriptionManage = [
     PlatformRole.superAdmin,
     PlatformRole.financeAdmin,
+    PlatformRole.platformAdmin,
   ];
   static const package = [
     PlatformRole.superAdmin,

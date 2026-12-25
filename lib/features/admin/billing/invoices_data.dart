@@ -338,7 +338,15 @@ const offlinePaymentMethods = [
 ];
 
 /// Period names.
-const invoicePeriodLabels = {'QUARTERLY': 'Quarterly', 'YEARLY': 'Yearly'};
+const invoicePeriodLabels = {
+  'ONE_OFF': 'One-off',
+  'WEEKLY': 'Weekly',
+  'FORTNIGHTLY': 'Fortnightly',
+  'MONTHLY': 'Monthly',
+  'TWO_MONTHS': 'Every 2 months',
+  'QUARTERLY': 'Quarterly',
+  'YEARLY': 'Yearly',
+};
 
 /// One status tab of the list.
 typedef InvoiceTab = ({String value, String label, String? status});

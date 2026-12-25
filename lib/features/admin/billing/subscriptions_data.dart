@@ -2,11 +2,32 @@ import '../../../core/api/api_client.dart';
 import '../kit/admin_format.dart';
 import '../kit/admin_widgets.dart' show Tone;
 
-/// "Quarterly" / "Yearly".
-const periodLabels = {'QUARTERLY': 'Quarterly', 'YEARLY': 'Yearly'};
+/// What each period is called (API 0.70.0): "Quarterly", "Yearly".
+const periodLabels = {
+  'ONE_OFF': 'One-off',
+  'WEEKLY': 'Weekly',
+  'FORTNIGHTLY': 'Fortnightly',
+  'MONTHLY': 'Monthly',
+  'TWO_MONTHS': 'Every 2 months',
+  'QUARTERLY': 'Quarterly',
+  'YEARLY': 'Yearly',
+};
 
-/// How long a period lasts: "3 months" / "1 year".
-const periodLengths = {'QUARTERLY': '3 months', 'YEARLY': '1 year'};
+/// How long a period lasts: "3 months", "1 year". A one-off purchase is
+/// kept for 30 days.
+const periodLengths = {
+  'ONE_OFF': '30 days',
+  'WEEKLY': '1 week',
+  'FORTNIGHTLY': '2 weeks',
+  'MONTHLY': '1 month',
+  'TWO_MONTHS': '2 months',
+  'QUARTERLY': '3 months',
+  'YEARLY': '1 year',
+};
+
+/// A period's name; one this app does not know is its code in words.
+String periodLabelOf(String period) =>
+    periodLabels[period] ?? sentenceFromCode(period);
 
 /// A subscription status's words and colour.
 const subscriptionStatuses = <String, (String, Tone)>{
@@ -75,6 +96,8 @@ const actionMessage = {
       'There is already a subscription in force or paid for later. Renew it '
       'when renewal opens.',
   'PLAN_NOT_AVAILABLE': 'This plan is no longer offered.',
+  'PLAN_OFFER_ENDED':
+      'The offer for this plan has ended, so it can no longer be taken.',
   'PRICE_NOT_AVAILABLE':
       'This plan has no price in that currency for that period.',
   'PLAN_NOT_FOUND': 'We could not find that plan.',
@@ -216,6 +239,9 @@ class Subscription {
     this.updatedAt = '',
     this.onlinePaymentAvailable = false,
     this.founding = false,
+    this.quantity = 1,
+    this.category = '',
+    this.unitLabel,
   });
 
   factory Subscription.fromJson(Map<String, dynamic> j) {
@@ -253,6 +279,9 @@ class Subscription {
       updatedAt: _s(j['updated_at']),
       onlinePaymentAvailable: j['online_payment_available'] == true,
       founding: j['founding'] == true,
+      quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+      category: _s(j['category']),
+      unitLabel: _ns(j['unit_label']),
     );
   }
 
@@ -263,6 +292,24 @@ class Subscription {
 
   /// Invoiced at the founding price (API 0.63.0).
   final bool founding;
+
+  /// How many units were invoiced (API 0.70.0); 1 for a flat price.
+  final int quantity;
+
+  /// The plan's category, such as `LISTINGS` (API 0.70.0); empty when the
+  /// API sent none.
+  final String category;
+
+  /// What a unit is, such as "property"; null for a flat price.
+  final String? unitLabel;
+
+  /// "3 (priced per property)"; null for a flat price.
+  String? get quantityText =>
+      unitLabel == null ? null : '$quantity (priced per $unitLabel)';
+
+  /// The plan with its quantity: "Starter × 3"; the name alone for a flat
+  /// price.
+  String get planText => unitLabel == null ? planName : '$planName × $quantity';
   final String period;
   final String status;
   final Subscriber subscriber;
@@ -292,8 +339,8 @@ class Subscription {
   /// The amount as "USD 30.00".
   String get amountText => moneyText(amount, currencyCode);
 
-  /// "Quarterly", or the code when unknown.
-  String get periodLabel => periodLabels[period] ?? period;
+  /// "Quarterly"; a period this app does not know is its code in words.
+  String get periodLabel => periodLabelOf(period);
 
   /// The status as shown: a paid renewal that has not started yet reads
   /// "Paid, starts later".

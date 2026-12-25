@@ -439,6 +439,75 @@ void main() {
     });
   });
 
+  group('API 0.70.0', () {
+    test('periods, quantity and the offer that ended', () {
+      expect(periodLabels.keys, [
+        'ONE_OFF',
+        'WEEKLY',
+        'FORTNIGHTLY',
+        'MONTHLY',
+        'TWO_MONTHS',
+        'QUARTERLY',
+        'YEARLY',
+      ]);
+      expect(periodLengths.keys, periodLabels.keys);
+      expect(periodLabelOf('TWO_MONTHS'), 'Every 2 months');
+      expect(periodLabelOf('SIX_MONTHLY'), isNot(contains('_')));
+      expect(actionMessage['PLAN_OFFER_ENDED'], contains('has ended'));
+
+      final flat = Subscription.fromJson(subJson());
+      expect(flat.quantity, 1);
+      expect(flat.quantityText, isNull);
+      expect(flat.planText, 'Agent Pro');
+      final perUnit = Subscription.fromJson(
+        subJson(
+          extra: const {
+            'period': 'MONTHLY',
+            'quantity': 3,
+            'unit_label': 'property',
+            'category': 'LISTINGS',
+          },
+        ),
+      );
+      expect(perUnit.periodLabel, 'Monthly');
+      expect(perUnit.quantityText, '3 (priced per property)');
+      expect(perUnit.planText, 'Agent Pro × 3');
+      expect(perUnit.category, 'LISTINGS');
+    });
+
+    testWidgets('a subscription priced per unit shows its quantity', (
+      tester,
+    ) async {
+      final test = await adminSignedIn({
+        'GET $_sub': (_) => detailJson(
+          extra: const {
+            'period': 'FORTNIGHTLY',
+            'quantity': 4,
+            'unit_label': 'room',
+            'category': 'HOSTING',
+          },
+        ),
+        'GET $_sub/payments': (_) => {'payments': <Object>[]},
+      });
+      await pumpAdmin(tester, test, const AdminSubscriptionScreen(id: 's-1'));
+      expect(find.text('4 (priced per room)'), findsOneWidget);
+      expect(find.text('Hosts, venues and developments'), findsOneWidget);
+      expect(find.text('Fortnightly (2 weeks)'), findsOneWidget);
+    });
+
+    testWidgets('a Platform Administrator records payments', (tester) async {
+      final test = await adminSignedIn(
+        {
+          'GET $_sub': (_) => detailJson(),
+          'GET $_sub/payments': (_) => {'payments': <Object>[]},
+        },
+        roles: ['PLATFORM_ADMIN'],
+      );
+      await pumpAdmin(tester, test, const AdminSubscriptionScreen(id: 's-1'));
+      expect(find.byKey(const Key('reject')), findsOneWidget);
+    });
+  });
+
   group('a subscription', () {
     testWidgets('shows its details, usage and history', (tester) async {
       final test = await adminSignedIn({

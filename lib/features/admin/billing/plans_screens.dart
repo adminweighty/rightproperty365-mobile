@@ -45,6 +45,7 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
   Map<String, String> _labels = const {};
   Object? _error;
   String? _status;
+  String? _category;
   bool _started = false;
   int _offerVersion = 0;
 
@@ -103,9 +104,9 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
       children: [
         const AdminIntro(
           title,
-          'What agencies and professionals subscribe to: the price for 3 '
-          'months or a year, how many listings can be live at once, and what '
-          'is included. The same in every country. A retired package is no '
+          'Every line of the fees schedule: what agencies, professionals, '
+          'hosts and seekers pay, for which period, how many listings can '
+          'be live at once, and what is included. The same in every country. A retired package is no '
           'longer offered; subscriptions already taken run to their end.',
         ),
         Padding(
@@ -141,6 +142,17 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
           selected: _status,
           onSelected: (s) => setState(() => _status = s),
         ),
+        ChipBar<String?>(
+          label: 'Package category',
+          keyPrefix: 'plan-category',
+          choices: [
+            (value: null, label: 'All'),
+            for (final c in planCategoryLabels.entries)
+              (value: c.key, label: c.value),
+          ],
+          selected: _category,
+          onSelected: (c) => setState(() => _category = c),
+        ),
         ..._body(manage),
       ],
     );
@@ -152,7 +164,9 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
     if (data == null) return const [LoadingBlock('Loading the packages')];
     final plans = [
       for (final p in data.plans)
-        if (_status == null || p.status == _status) p,
+        if ((_status == null || p.status == _status) &&
+            (_category == null || p.category == _category))
+          p,
     ];
     if (plans.isEmpty) {
       return [
@@ -163,7 +177,34 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
         ),
       ];
     }
-    return [for (final p in plans) _row(p, manage)];
+    // Grouped by category, in the order the schedule lists them; a
+    // category this app does not know comes last.
+    final order = [
+      ...planCategoryLabels.keys,
+      for (final p in plans)
+        if (!planCategoryLabels.containsKey(p.category)) p.category,
+    ];
+    return [
+      for (final category in order.toSet())
+        if (plans.any((p) => p.category == category)) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: Space.x3, bottom: Space.x2),
+            child: Semantics(
+              header: true,
+              child: Text(
+                planCategoryLabel(
+                  category,
+                  plans.firstWhere((p) => p.category == category).categoryLabel,
+                ),
+                key: Key('plan-group-$category'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ),
+          for (final p in plans)
+            if (p.category == category) _row(p, manage),
+        ],
+    ];
   }
 
   Widget _row(SubscriptionPlan p, bool manage) {
@@ -185,6 +226,15 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
         Text(roles.isEmpty ? 'For no roles' : 'For ${roles.join(', ')}'),
         Text(planPricesText(p.prices)),
         MetaText(planLimitText(p)),
+        if (p.code != null || p.perUnit || p.offerEndsOn != null)
+          MetaText(
+            [
+              if (p.code != null) p.code!,
+              if (p.perUnit) p.unitsText,
+              if (p.offerEndsOn != null)
+                'Offer ends ${formatDay(p.offerEndsOn)}',
+            ].join(' · '),
+          ),
       ],
       onTap: open,
       trailing: OutlinedButton(
@@ -289,6 +339,12 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
   final _name = TextEditingController();
   final _description = TextEditingController();
   final _sort = TextEditingController();
+  final _code = TextEditingController();
+  final _unit = TextEditingController();
+  final _minUnits = TextEditingController();
+  final _maxUnits = TextEditingController();
+  final _offerEnds = TextEditingController();
+  String _category = 'LISTINGS';
   String _kind = 'INDIVIDUAL';
   final Set<String> _roles = {};
   List<_LimitRow> _limits = [];
@@ -302,8 +358,14 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       'name',
       'description',
       'subscriber_kind',
+      'category',
+      'code',
       'sort_order',
       'package_code',
+      'unit_label',
+      'min_units',
+      'max_units',
+      'offer_ends_on',
       'eligible_roles',
       'features',
       'benefits',
@@ -338,6 +400,11 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     _name.dispose();
     _description.dispose();
     _sort.dispose();
+    _code.dispose();
+    _unit.dispose();
+    _minUnits.dispose();
+    _maxUnits.dispose();
+    _offerEnds.dispose();
     for (final l in _limits) {
       l.text.dispose();
     }
@@ -402,6 +469,12 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     _description.text = plan?.description ?? '';
     _sort.text = plan == null ? '' : '${plan.sortOrder}';
     _kind = plan?.subscriberKind ?? 'INDIVIDUAL';
+    _category = plan?.category ?? 'LISTINGS';
+    _code.text = plan?.code ?? '';
+    _unit.text = plan?.unitLabel ?? '';
+    _minUnits.text = plan == null || !plan.perUnit ? '' : '${plan.minUnits}';
+    _maxUnits.text = plan?.maxUnits == null ? '' : '${plan!.maxUnits}';
+    _offerEnds.text = plan?.offerEndsOn ?? '';
     _roles
       ..clear()
       ..addAll(plan?.eligibleRoles ?? const []);
@@ -493,6 +566,40 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     if (sort.isNotEmpty && !RegExp(r'^-?\d+$').hasMatch(sort)) {
       e['sort_order'] = 'Enter a whole number, or leave it empty.';
     }
+    final code = _code.text.trim().toUpperCase();
+    if (code.isNotEmpty && !RegExp(r'^[A-Z][A-Z0-9_]{1,47}$').hasMatch(code)) {
+      e['code'] =
+          'Use 2 to 48 capital letters, digits and underscores, starting '
+          'with a letter, or leave it empty.';
+    }
+    final unit = _unit.text.trim();
+    if (unit.runes.length > 30) {
+      e['unit_label'] = 'Use 30 characters or fewer.';
+    }
+    if (unit.isNotEmpty) {
+      int? whole(String t) =>
+          RegExp(r'^\d+$').hasMatch(t) ? int.tryParse(t) : null;
+      final minText = _minUnits.text.trim();
+      final maxText = _maxUnits.text.trim();
+      final min = minText.isEmpty ? 1 : whole(minText);
+      if (min == null || min < 1 || min > 100000) {
+        e['min_units'] = 'Enter a whole number from 1 to 100,000.';
+      }
+      if (maxText.isNotEmpty) {
+        final max = whole(maxText);
+        if (max == null || max > 100000 || (min != null && max < min)) {
+          e['max_units'] =
+              'Enter a whole number from the fewest units to 100,000, or '
+              'leave it empty for no upper limit.';
+        }
+      }
+    }
+    final ends = _offerEnds.text.trim();
+    if (ends.isNotEmpty && !_isDay(ends)) {
+      e['offer_ends_on'] =
+          'Enter the date as year-month-day, for example 2026-12-30, or '
+          'leave it empty.';
+    }
     if (_roles.isEmpty) {
       e['eligible_roles'] =
           'Choose at least one role the package is offered to.';
@@ -501,7 +608,9 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       if (l.unlimited) continue;
       final text = l.text.text.trim();
       if (text.isEmpty) {
-        if (l.code == activeListingsFeature) {
+        // A listings package priced per property takes its limit from
+        // the most units (the API sets it).
+        if (l.code == activeListingsFeature && !_listingsPerUnit) {
           e['limit:${l.code}'] =
               'Enter the most active listings, or tick Unlimited.';
         }
@@ -526,6 +635,18 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     final priceError = _priceProblem();
     if (priceError != null) e['prices'] = priceError;
     return e;
+  }
+
+  /// A listings package priced per unit: the API sets its live-listing
+  /// limit to the most units that can be bought.
+  bool get _listingsPerUnit =>
+      _category == 'LISTINGS' && _unit.text.trim().isNotEmpty;
+
+  /// Whether [text] is a real day written YYYY-MM-DD.
+  static bool _isDay(String text) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) return false;
+    final d = DateTime.tryParse('${text}T00:00:00Z');
+    return d != null && d.toIso8601String().startsWith(text);
   }
 
   String? _priceProblem() {
@@ -617,6 +738,20 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     };
     final sort = _sort.text.trim();
     if (sort.isNotEmpty) body['sort_order'] = int.parse(sort);
+    // API 0.70.0. An empty code, unit or day clears it; 0 most units is no
+    // upper limit. The units are sent only for a price per unit (the API
+    // ignores them for a flat price).
+    final unit = _unit.text.trim().toLowerCase();
+    body['category'] = _category;
+    body['code'] = _code.text.trim().toUpperCase();
+    body['unit_label'] = unit;
+    if (unit.isNotEmpty) {
+      final min = _minUnits.text.trim();
+      final max = _maxUnits.text.trim();
+      body['min_units'] = min.isEmpty ? 1 : int.parse(min);
+      body['max_units'] = max.isEmpty ? 0 : int.parse(max);
+    }
+    body['offer_ends_on'] = _offerEnds.text.trim();
     // The listing package code follows the package (API 0.63.0): it is
     // never sent, so the API keeps or makes it.
     return body;
@@ -836,12 +971,13 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         const Padding(
           padding: EdgeInsets.only(bottom: Space.x3),
           child: Notice(
-            'Read-only. Finance Administrators and Super Administrators '
-            'change packages.',
+            'Read-only. Super Administrators, Finance Administrators and '
+            'Platform Administrators change packages.',
             tone: Tone.info,
           ),
         ),
       _mainCard(readOnly),
+      _unitsCard(readOnly),
       _rolesCard(readOnly),
       _limitsCard(readOnly),
       _benefitsCard(readOnly),
@@ -925,6 +1061,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
                 'ORGANISATION',
                 'For an organisation (its principal takes it)',
               ),
+              SelectOption('ANY', 'For a person or an organisation'),
             ],
             onChanged: (v) => setState(() => _kind = v ?? 'INDIVIDUAL'),
           ),
@@ -932,6 +1069,38 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       ),
       if (_errors['subscriber_kind'] != null)
         _errorLine(_errors['subscriber_kind']!),
+      _gap(
+        KeyedSubtree(
+          key: _anchors['category'],
+          child: SearchableSelectField<String>(
+            key: Key('plan-category-field-$_formVersion'),
+            label: 'Category',
+            enabled: !readOnly,
+            value: _category,
+            options: [
+              for (final c in planCategoryLabels.entries)
+                SelectOption(c.key, c.value),
+              if (!planCategoryLabels.containsKey(_category))
+                SelectOption(
+                  _category,
+                  planCategoryLabel(_category, _plan?.categoryLabel),
+                ),
+            ],
+            onChanged: (v) => setState(() => _category = v ?? 'LISTINGS'),
+          ),
+        ),
+      ),
+      if (_errors['category'] != null) _errorLine(_errors['category']!),
+      _text(
+        field: 'code',
+        controller: _code,
+        label: 'Code (optional)',
+        hint:
+            'The stable name the fees schedule finds this package by, such '
+            'as FOUNDING_AGENT. Leave it empty on a package made by hand.',
+        caps: TextCapitalization.characters,
+        readOnly: readOnly,
+      ),
       _text(
         field: 'sort_order',
         controller: _sort,
@@ -951,6 +1120,50 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
           ),
         ),
       if (_errors['package_code'] != null) _errorLine(_errors['package_code']!),
+    ],
+  );
+
+  Widget _unitsCard(bool readOnly) => AdminSection(
+    title: 'Units and offer',
+    children: [
+      _text(
+        field: 'unit_label',
+        controller: _unit,
+        label: 'Priced per (optional)',
+        hint:
+            'What each price is per, such as property, room or person. '
+            'Leave it empty for a flat price. With a unit, the amount '
+            'invoiced is the price times the quantity asked for.',
+        readOnly: readOnly,
+      ),
+      _text(
+        field: 'min_units',
+        controller: _minUnits,
+        label: 'Fewest units',
+        hint: 'Used only with a unit. Empty means 1.',
+        keyboard: TextInputType.number,
+        readOnly: readOnly,
+      ),
+      _text(
+        field: 'max_units',
+        controller: _maxUnits,
+        label: 'Most units',
+        hint:
+            'Used only with a unit. Empty means no upper limit. On a '
+            'listings package this is also the live-listing limit.',
+        keyboard: TextInputType.number,
+        readOnly: readOnly,
+      ),
+      _text(
+        field: 'offer_ends_on',
+        controller: _offerEnds,
+        label: 'Offer ends on (optional)',
+        hint:
+            'The last day the package can be taken, as year-month-day, for '
+            'example 2026-12-30. After it the package is no longer listed.',
+        keyboard: TextInputType.datetime,
+        readOnly: readOnly,
+      ),
     ],
   );
 
