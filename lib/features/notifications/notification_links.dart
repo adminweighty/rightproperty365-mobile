@@ -107,6 +107,12 @@ Future<LinkTarget> resolveNotificationLink(
       return const InApp(Routes.receivedAppointments);
     case ('account', 'appointments', _):
       return const InApp('${Routes.activity}?tab=viewings', replace: true);
+    // A developer's own projects.
+    case ('agent', 'developments', _):
+      return const InApp(Routes.myDevelopments);
+    // An organisation's application forms.
+    case ('agent', 'forms', _):
+      return const InApp(Routes.forms);
     case ('agent', 'applications', final n):
       final all = await books();
       if (all == null) return website;

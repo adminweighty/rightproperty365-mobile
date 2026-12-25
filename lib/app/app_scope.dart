@@ -29,6 +29,8 @@ import '../features/inbox/lead_repository.dart';
 import '../features/ledger/ledger_repository.dart';
 import '../features/legal/legal.dart';
 import '../features/developments/development.dart';
+import '../features/developments/manage/managed_developments.dart'
+    show ManagedDevelopmentsRepository;
 import '../features/properties/properties_repository.dart';
 import '../features/directory/data/reviews_repository.dart';
 import '../features/properties/inspection_repository.dart';
@@ -39,6 +41,7 @@ import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
 import '../features/onboarding/onboarding.dart' show OnboardingRepository;
 import '../core/api/api_client.dart' show ApiClient;
+import '../features/applications/form_builder.dart' show FormsRepository;
 import '../features/signing/agreements.dart' show AgreementsRepository;
 import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
@@ -111,6 +114,8 @@ class AppServices {
     required this.subscriptions,
     required this.onboarding,
     required this.agreements,
+    required this.forms,
+    required this.managedDevelopments,
     required this.api,
     required this.ledger,
     required this.properties,
@@ -167,6 +172,12 @@ class AppServices {
 
   /// Documents the person sends for signature.
   final AgreementsRepository agreements;
+
+  /// An organisation's application forms.
+  final FormsRepository forms;
+
+  /// A developer's own projects.
+  final ManagedDevelopmentsRepository managedDevelopments;
 
   /// The signed-in person's client, for pages that are handed one.
   final ApiClient api;

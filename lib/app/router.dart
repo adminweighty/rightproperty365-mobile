@@ -12,6 +12,7 @@ import '../features/ledger/books_screens.dart';
 import '../features/notifications/link_opener.dart';
 import '../features/notifications/notifications_screens.dart';
 import '../features/onboarding/onboarding.dart' show roleOfSlug, roleSlug;
+import '../features/applications/form_builder_screens.dart';
 import '../features/leases/org_lease_templates_screen.dart';
 import '../features/onboarding/onboarding_screens.dart';
 import '../features/signing/agreements_screens.dart';
@@ -61,6 +62,7 @@ import '../features/listings/manage/listing_editor_screens.dart';
 import '../features/listings/manage/listing_extras_screens.dart';
 import '../features/listings/manage/my_listings_screens.dart';
 import '../features/developments/development_screens.dart';
+import '../features/developments/manage/managed_developments_screens.dart';
 import '../features/portal/portal_dashboard_screen.dart';
 import '../features/admin/admin_portal_screen.dart';
 import '../features/admin/admin_security_screen.dart';
@@ -77,6 +79,12 @@ abstract final class Routes {
   static const forgotPassword = '/forgot-password';
   static const inbox = '/inbox';
   static const leases = '/leases';
+
+  /// A developer's own projects.
+  static const myDevelopments = '/my-developments';
+
+  /// An organisation's application forms.
+  static const forms = '/forms';
 
   /// An organisation's own lease templates.
   static const leaseTemplates = '/lease-templates';
@@ -575,6 +583,11 @@ GoRouter buildRouter() => GoRouter(
       path: '/notification-preferences',
       builder: (context, state) => const NotificationPreferencesScreen(),
     ),
+    GoRoute(
+      path: '/my-developments',
+      builder: (context, state) => const MyDevelopmentsScreen(),
+    ),
+    GoRoute(path: '/forms', builder: (context, state) => const FormsScreen()),
     GoRoute(
       path: '/lease-templates',
       builder: (context, state) => const OrganisationLeaseTemplatesScreen(),

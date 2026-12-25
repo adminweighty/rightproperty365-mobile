@@ -524,12 +524,12 @@ class ListingEditorRepository {
   Future<EditorOptions> options() async {
     final kept = _options;
     if (kept != null) return kept;
-    final reference = _api.get('/v1/reference');
-    final countries = _api.get('/v1/countries');
-    return _options = EditorOptions.fromJson(
-      (await reference).body,
-      (await countries).body,
-    );
+    // Together, so that when both fail neither error is left unhandled.
+    final both = await Future.wait([
+      _api.get('/v1/reference'),
+      _api.get('/v1/countries'),
+    ]);
+    return _options = EditorOptions.fromJson(both[0].body, both[1].body);
   }
 
   Future<EditableListing> load(String id) async {

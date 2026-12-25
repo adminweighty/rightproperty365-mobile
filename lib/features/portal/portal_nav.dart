@@ -97,6 +97,13 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
       ],
     ]),
     PortalGroup('Listings', Icons.home_work_outlined, [
+      if (work.organisations.any((o) => o.kind == 'DEVELOPER'))
+        page(
+          'developments',
+          Icons.domain_outlined,
+          'Development projects',
+          Routes.myDevelopments,
+        ),
       if (work.managesListings)
         page(
           'listings',
@@ -122,6 +129,13 @@ List<PortalGroup> portalGroups(Workspace work, User? user) {
           Routes.receivedApplications,
           books,
         ),
+        if (work.managesListings)
+          page(
+            'forms',
+            Icons.dynamic_form_outlined,
+            'Application forms',
+            Routes.forms,
+          ),
         page(
           'properties',
           Icons.apartment_outlined,

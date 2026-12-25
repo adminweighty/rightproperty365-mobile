@@ -16,6 +16,8 @@ import '../core/api/language.dart';
 import '../features/legal/legal.dart';
 import '../features/legal/privacy_notice.dart';
 import '../features/developments/development.dart';
+import '../features/developments/manage/managed_developments.dart'
+    show ManagedDevelopmentsRepository;
 import '../core/config.dart';
 import '../core/location.dart';
 import '../core/api/offline.dart';
@@ -51,6 +53,7 @@ import '../features/notifications/marketing_repository.dart';
 import '../features/notifications/notification_centre.dart';
 import '../features/notifications/notifications_repository.dart';
 import '../features/onboarding/onboarding.dart' show OnboardingRepository;
+import '../features/applications/form_builder.dart' show FormsRepository;
 import '../features/signing/agreements.dart' show AgreementsRepository;
 import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
@@ -158,6 +161,8 @@ Future<AppServices> bootstrap() async {
     subscriptions: MySubscriptionsRepository(api),
     onboarding: OnboardingRepository(api),
     agreements: AgreementsRepository(api),
+    forms: FormsRepository(api),
+    managedDevelopments: ManagedDevelopmentsRepository(api),
     api: api,
     ledger: LedgerRepository(api),
     properties: PropertiesRepository(api),

@@ -165,8 +165,8 @@ void main() {
       'account and work pages the app has not got stay on the website',
       () async {
         expect(
-          await where('/agent/forms/f-1'),
-          'web https://rightproperty365.com/agent/forms/f-1',
+          await where('/agent/reports/yearly'),
+          'web https://rightproperty365.com/agent/reports/yearly',
         );
       },
     );

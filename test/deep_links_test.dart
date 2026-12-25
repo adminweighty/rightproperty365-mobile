@@ -123,8 +123,8 @@ void main() {
 
     test('pages the app has not got open the website', () async {
       expect(
-        await where('/agent/forms/f-1'),
-        'web https://rightproperty365.com/agent/forms/f-1',
+        await where('/agent/reports/yearly'),
+        'web https://rightproperty365.com/agent/reports/yearly',
       );
     });
   });
@@ -155,11 +155,11 @@ void main() {
       final router = buildRouter();
       await tester.pumpWidget(appWith(test, router));
       await settle(tester);
-      router.go(go('/agent/forms/f-1')!);
+      router.go(go('/agent/reports/yearly')!);
       await settle(tester);
       expect(
         test.opened.single.toString(),
-        'https://rightproperty365.com/agent/forms/f-1',
+        'https://rightproperty365.com/agent/reports/yearly',
       );
       expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
     });
