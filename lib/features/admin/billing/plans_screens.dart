@@ -196,24 +196,45 @@ class _AdminPlansScreenState extends State<AdminPlansScreen> {
   }
 }
 
-/// One currency row of the price editor.
+/// The price of one period in a currency row, with its founding price
+/// (API 0.63.0).
+class _PeriodPrice {
+  final amount = TextEditingController();
+  final founding = TextEditingController();
+
+  void dispose() {
+    amount.dispose();
+    founding.dispose();
+  }
+}
+
+/// One currency row of the price editor: a price for each period the plan
+/// has. Every period the API sends gets its fields, so saving sends them
+/// all back (the API replaces the whole price list).
 class _PriceRow {
-  _PriceRow(this.id, this.currency);
+  _PriceRow(this.id, this.currency) {
+    // The two periods every row offers from the start.
+    of('QUARTERLY');
+    of('YEARLY');
+  }
 
   final int id;
   String? currency;
-  final quarterly = TextEditingController();
-  final yearly = TextEditingController();
+  final Map<String, _PeriodPrice> _periods = {};
 
-  /// Founding prices beside the standard ones (API 0.63.0).
-  final foundingQuarterly = TextEditingController();
-  final foundingYearly = TextEditingController();
+  /// The fields of [period], added when the row has none yet.
+  _PeriodPrice of(String period) =>
+      _periods.putIfAbsent(period, _PeriodPrice.new);
+
+  /// The periods shown, shortest first.
+  List<String> get periods =>
+      _periods.keys.toList()
+        ..sort((a, b) => planPeriodRank(a) - planPeriodRank(b));
 
   void dispose() {
-    quarterly.dispose();
-    yearly.dispose();
-    foundingQuarterly.dispose();
-    foundingYearly.dispose();
+    for (final p in _periods.values) {
+      p.dispose();
+    }
   }
 }
 
@@ -424,14 +445,11 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
         p.currency,
         () => _PriceRow(_nextId++, p.currency),
       );
-      if (p.period == 'QUARTERLY') {
-        row.quarterly.text = p.amount;
-        row.foundingQuarterly.text = p.foundingAmount ?? '';
-      }
-      if (p.period == 'YEARLY') {
-        row.yearly.text = p.amount;
-        row.foundingYearly.text = p.foundingAmount ?? '';
-      }
+      // Every period, known or not: a price left out here would be deleted
+      // by the next save.
+      row.of(p.period)
+        ..amount.text = p.amount
+        ..founding.text = p.foundingAmount ?? '';
     }
     _prices = byCurrency.isEmpty
         ? [_PriceRow(_nextId++, 'USD')]
@@ -514,11 +532,15 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
     final seen = <String>{};
     var any = false;
     for (final row in _prices) {
-      final q = row.quarterly.text.trim();
-      final y = row.yearly.text.trim();
-      final fq = row.foundingQuarterly.text.trim();
-      final fy = row.foundingYearly.text.trim();
-      if (q.isEmpty && y.isEmpty && fq.isEmpty && fy.isEmpty) continue;
+      final entries = [
+        for (final period in row.periods)
+          (
+            row.of(period).amount.text.trim(),
+            row.of(period).founding.text.trim(),
+            planPeriodWord(period),
+          ),
+      ];
+      if (entries.every((e) => e.$1.isEmpty && e.$2.isEmpty)) continue;
       final currency = row.currency;
       if (currency == null || currency.isEmpty) {
         return 'Choose the currency of each price.';
@@ -530,10 +552,7 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
           RegExp(r'^[0-9]+(\.[0-9]{1,2})?$').hasMatch(amount)
           ? toMinor(amount)
           : null;
-      for (final (amount, founding, period) in [
-        (q, fq, 'quarterly'),
-        (y, fy, 'yearly'),
-      ]) {
+      for (final (amount, founding, period) in entries) {
         if (amount.isEmpty) {
           if (founding.isNotEmpty) {
             return '$currency $period: enter the price before its founding '
@@ -585,22 +604,15 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
           if (b.text.text.trim().isNotEmpty) b.text.text.trim(),
       ],
       'prices': [
-        for (final row in _prices) ...[
-          if (row.quarterly.text.trim().isNotEmpty)
-            PlanPrice(
-              currency: row.currency!,
-              period: 'QUARTERLY',
-              amount: row.quarterly.text.trim(),
-              foundingAmount: _orNull(row.foundingQuarterly.text),
-            ).toJson(),
-          if (row.yearly.text.trim().isNotEmpty)
-            PlanPrice(
-              currency: row.currency!,
-              period: 'YEARLY',
-              amount: row.yearly.text.trim(),
-              foundingAmount: _orNull(row.foundingYearly.text),
-            ).toJson(),
-        ],
+        for (final row in _prices)
+          for (final period in row.periods)
+            if (row.of(period).amount.text.trim().isNotEmpty)
+              PlanPrice(
+                currency: row.currency!,
+                period: period,
+                amount: row.of(period).amount.text.trim(),
+                foundingAmount: _orNull(row.of(period).founding.text),
+              ).toJson(),
       ],
     };
     final sort = _sort.text.trim();
@@ -1095,9 +1107,10 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       title: 'Prices',
       children: [
         const MetaText(
-          'One row per currency. Quarterly is for 3 months, yearly for a '
-          'year. Either may be left empty, but the package needs at least '
-          'one price. A country with no price in its own currency is '
+          'One row per currency, with a price for each period the package '
+          'is sold for: one-off, 1 or 2 weeks, 1, 2 or 3 months, or a year. '
+          'A period may be left empty, but the package needs at least one '
+          'price. A country with no price in its own currency is '
           'invoiced the US dollar price. A founding price is what the first '
           'subscribers pay while the founding offer is on; it must be below '
           'the price.',
@@ -1119,6 +1132,20 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
       ],
     ),
   );
+
+  /// Offers the periods [row] has no fields for yet, and adds the one
+  /// picked.
+  Future<void> _addPeriod(_PriceRow row) async {
+    final picked = await showSelectSheet<String>(
+      context,
+      title: 'Add a period',
+      options: [
+        for (final p in planPeriods)
+          if (!row.periods.contains(p)) SelectOption(p, planPeriodLabel(p)),
+      ],
+    );
+    if (picked != null && mounted) setState(() => row.of(picked));
+  }
 
   Widget _priceRow(_PriceRow row, bool readOnly) {
     final options = [
@@ -1148,34 +1175,32 @@ class _AdminPlanScreenState extends State<AdminPlanScreen> {
               onChanged: (v) => setState(() => row.currency = v),
             ),
           ),
-          _amountField(
-            'plan-price-quarterly-${row.id}',
-            row.quarterly,
-            'Quarterly',
-            '249.00',
-            readOnly,
-          ),
-          _amountField(
-            'plan-price-founding-quarterly-${row.id}',
-            row.foundingQuarterly,
-            'Founding quarterly (optional)',
-            '199.00',
-            readOnly,
-          ),
-          _amountField(
-            'plan-price-yearly-${row.id}',
-            row.yearly,
-            'Yearly',
-            '949.00',
-            readOnly,
-          ),
-          _amountField(
-            'plan-price-founding-yearly-${row.id}',
-            row.foundingYearly,
-            'Founding yearly (optional)',
-            '759.00',
-            readOnly,
-          ),
+          for (final period in row.periods) ...[
+            _amountField(
+              'plan-price-${period.toLowerCase()}-${row.id}',
+              row.of(period).amount,
+              planPeriodLabel(period),
+              period == 'YEARLY' ? '949.00' : '249.00',
+              readOnly,
+            ),
+            _amountField(
+              'plan-price-founding-${period.toLowerCase()}-${row.id}',
+              row.of(period).founding,
+              'Founding ${planPeriodWord(period)} (optional)',
+              period == 'YEARLY' ? '759.00' : '199.00',
+              readOnly,
+            ),
+          ],
+          if (!readOnly && planPeriods.any((p) => !row.periods.contains(p)))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('plan-price-add-period-${row.id}'),
+                onPressed: () => _addPeriod(row),
+                icon: const Icon(Icons.add),
+                label: const Text('Add another period'),
+              ),
+            ),
           if (!readOnly && _prices.length > 1)
             Align(
               alignment: Alignment.centerLeft,

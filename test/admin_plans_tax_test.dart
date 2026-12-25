@@ -621,6 +621,124 @@ void main() {
       expect(find.text('The package was saved.'), findsOneWidget);
     });
 
+    testWidgets('a plan with seven prices is saved with all seven', (
+      tester,
+    ) async {
+      // One price for every period of the fees schedule (API 0.70.0). The
+      // API replaces the whole list on PATCH, so a price the editor left
+      // out would be deleted.
+      const seven = <Object>[
+        {'currency_code': 'USD', 'period': 'ONE_OFF', 'amount': '5.00'},
+        {'currency_code': 'USD', 'period': 'WEEKLY', 'amount': '3.00'},
+        {'currency_code': 'USD', 'period': 'FORTNIGHTLY', 'amount': '5.50'},
+        {'currency_code': 'USD', 'period': 'MONTHLY', 'amount': '10.00'},
+        {'currency_code': 'USD', 'period': 'TWO_MONTHS', 'amount': '19.00'},
+        {
+          'currency_code': 'USD',
+          'period': 'QUARTERLY',
+          'amount': '27.00',
+          'founding_amount': '20.00',
+        },
+        {'currency_code': 'USD', 'period': 'YEARLY', 'amount': '96.00'},
+      ];
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/subscription-plans/p-1': (_) => {
+          'plan': planJson(prices: seven),
+        },
+        'PATCH /v1/admin/subscription-plans/p-1': (_) => {
+          'plan': planJson(name: 'Agent Max', prices: seven),
+        },
+      });
+      await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
+      for (final period in planPeriods) {
+        expect(
+          find.byKey(Key('plan-price-${period.toLowerCase()}-1')),
+          findsOneWidget,
+          reason: period,
+        );
+      }
+      expect(find.text('One-off'), findsOneWidget);
+      expect(find.text('Every 2 months'), findsOneWidget);
+      // Every period has its fields already, so there is none to add.
+      expect(find.byKey(const Key('plan-price-add-period-1')), findsNothing);
+
+      await enter(tester, find.byKey(const Key('plan-name')), 'Agent Max');
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      final body = bodyOf(
+        sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').single,
+      );
+      expect(body['prices'], seven);
+      expect(find.text('The package was saved.'), findsOneWidget);
+
+      // And again from what the API answered.
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        bodyOf(
+          sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').last,
+        )['prices'],
+        seven,
+      );
+    });
+
+    testWidgets('keeps a period it does not know, and adds a period', (
+      tester,
+    ) async {
+      final test = await adminSignedIn({
+        'GET /v1/admin/subscription-plans': (_) => plansJson(),
+        'GET /v1/admin/subscription-plans/p-1': (_) => {
+          'plan': planJson(
+            prices: const [
+              {'currency_code': 'USD', 'period': 'SIX_MONTHLY', 'amount': '50'},
+              {'currency_code': 'ZAR', 'period': 'MONTHLY', 'amount': '180.00'},
+            ],
+          ),
+        },
+        'PATCH /v1/admin/subscription-plans/p-1': (_) => {'plan': planJson()},
+      });
+      await pumpTall(tester, test, const AdminPlanScreen(id: 'p-1'));
+      expect(find.text('Six monthly'), findsOneWidget);
+
+      await tapShown(tester, find.byKey(const Key('plan-price-add-period-1')));
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text('Weekly'),
+            )
+            .last,
+      );
+      await settle(tester);
+      await enter(tester, find.byKey(const Key('plan-price-weekly-1')), '4.00');
+      // A founding price needs its price, in any period.
+      await enter(
+        tester,
+        find.byKey(const Key('plan-price-founding-quarterly-1')),
+        '1',
+      );
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        find.text('USD quarterly: enter the price before its founding price.'),
+        findsOneWidget,
+      );
+      await enter(
+        tester,
+        find.byKey(const Key('plan-price-founding-quarterly-1')),
+        '',
+      );
+      await tapShown(tester, find.byKey(const Key('plan-save')));
+      expect(
+        bodyOf(
+          sent(test, 'PATCH', '/v1/admin/subscription-plans/p-1').single,
+        )['prices'],
+        [
+          {'currency_code': 'USD', 'period': 'WEEKLY', 'amount': '4.00'},
+          {'currency_code': 'USD', 'period': 'SIX_MONTHLY', 'amount': '50'},
+          {'currency_code': 'ZAR', 'period': 'MONTHLY', 'amount': '180.00'},
+        ],
+      );
+    });
+
     testWidgets('retires a plan', (tester) async {
       var answer = 0;
       final test = await adminSignedIn({

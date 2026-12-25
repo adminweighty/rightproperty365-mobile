@@ -64,7 +64,7 @@ class PlanPrice {
 
   final String currency;
 
-  /// `QUARTERLY` or `YEARLY`.
+  /// One of [planPeriods] (API 0.70.0), kept as sent even when unknown.
   final String period;
 
   /// A decimal string, such as "30.00".
@@ -233,24 +233,59 @@ class AdminPlans {
 String planStatusLabel(String status) =>
     status == 'RETIRED' ? 'Retired' : 'Offered';
 
-/// "USD 30.00 quarterly · USD 100.00 yearly", by currency then quarterly
-/// first; "No prices" when there are none.
+/// The periods a price can be for (API 0.70.0), shortest first.
+const planPeriods = [
+  'ONE_OFF',
+  'WEEKLY',
+  'FORTNIGHTLY',
+  'MONTHLY',
+  'TWO_MONTHS',
+  'QUARTERLY',
+  'YEARLY',
+];
+
+const _periodWords = {
+  'ONE_OFF': 'one-off',
+  'WEEKLY': 'weekly',
+  'FORTNIGHTLY': 'fortnightly',
+  'MONTHLY': 'monthly',
+  'TWO_MONTHS': 'every 2 months',
+  'QUARTERLY': 'quarterly',
+  'YEARLY': 'yearly',
+};
+
+/// Where [period] sorts: shortest first, a period this app does not know
+/// last.
+int planPeriodRank(String period) {
+  final i = planPeriods.indexOf(period);
+  return i < 0 ? planPeriods.length : i;
+}
+
+/// "quarterly", "every 2 months"; a period this app does not know is its
+/// code in words ("six monthly").
+String planPeriodWord(String period) =>
+    _periodWords[period] ?? period.toLowerCase().replaceAll('_', ' ');
+
+/// [planPeriodWord] with a capital: "Quarterly".
+String planPeriodLabel(String period) {
+  final word = planPeriodWord(period);
+  return word.isEmpty ? word : word[0].toUpperCase() + word.substring(1);
+}
+
+/// "USD 30.00 quarterly · USD 100.00 yearly", by currency then the
+/// shortest period first; "No prices" when there are none.
 String planPricesText(List<PlanPrice> prices) {
   if (prices.isEmpty) return 'No prices';
-  int rank(String period) => period == 'QUARTERLY' ? 0 : 1;
   final sorted = [...prices]
     ..sort((a, b) {
       final byCurrency = a.currency.compareTo(b.currency);
-      return byCurrency != 0 ? byCurrency : rank(a.period) - rank(b.period);
+      return byCurrency != 0
+          ? byCurrency
+          : planPeriodRank(a.period) - planPeriodRank(b.period);
     });
   return [
     for (final p in sorted)
-      '${moneyText(p.amount, p.currency)} '
-          '${p.period == 'QUARTERLY'
-              ? 'quarterly'
-              : p.period == 'YEARLY'
-              ? 'yearly'
-              : p.period.toLowerCase()}',
+      '${moneyText(p.amount, p.currency)} ${planPeriodWord(p.period)}',
   ].join(' · ');
 }
 
@@ -260,7 +295,7 @@ String planFoundingText(List<PlanPrice> prices) => [
   for (final p in prices)
     if (p.foundingAmount != null)
       'Founding ${moneyText(p.foundingAmount!, p.currency)} '
-          '${p.period == 'QUARTERLY' ? 'quarterly' : 'yearly'}',
+          '${planPeriodWord(p.period)}',
 ].join(' · ');
 
 /// "Live listings: Unlimited" (or a number, or "Not set"), with the
