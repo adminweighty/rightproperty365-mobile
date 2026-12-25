@@ -9,6 +9,7 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox, emailPattern;
+import 'team_admin_screens.dart';
 import 'team_repository.dart';
 import '../../core/viewer_time.dart';
 
@@ -102,7 +103,46 @@ class _TeamScreenState extends State<TeamScreen> {
           _ => const <String>[],
         };
         return Scaffold(
-          appBar: AppBar(title: Text(data?.team.organisationName ?? 'Team')),
+          appBar: AppBar(
+            title: Text(data?.team.organisationName ?? 'Team'),
+            actions: [
+              // Owners and managers run the branches, decide who joins
+              // and read the activity log.
+              if (roles.isNotEmpty)
+                PopupMenuButton<Widget>(
+                  key: const Key('team-more'),
+                  tooltip: 'More about the team',
+                  onSelected: (screen) async {
+                    await Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => screen));
+                    if (mounted) await _reload();
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      key: const Key('team-branches'),
+                      value: BranchesScreen(
+                        organisationId: widget.organisationId,
+                      ),
+                      child: const Text('Branches'),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('team-join-requests'),
+                      value: JoinRequestsScreen(
+                        organisationId: widget.organisationId,
+                      ),
+                      child: const Text('Join requests'),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('team-audit'),
+                      value: TeamAuditScreen(
+                        organisationId: widget.organisationId,
+                      ),
+                      child: const Text('Activity log'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
           floatingActionButton: roles.isEmpty
               ? null
               : FloatingActionButton.extended(

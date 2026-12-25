@@ -9,7 +9,6 @@ import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
-import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
@@ -18,6 +17,7 @@ import '../auth/data/auth_models.dart';
 import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../workspace/workspace.dart';
 import 'contacts_repository.dart';
+import 'contacts_tools_screens.dart';
 import '../../core/viewer_time.dart';
 
 final _day = DateFormat('d MMM y');
@@ -55,8 +55,7 @@ BadgeTone _stageTone(String stage) => switch (stage) {
 };
 
 /// The contact book: search, stage filters with counts, contacts with a
-/// reminder due, and new contacts. Import, export and merging are on the
-/// website.
+/// reminder due, and new contacts, and for owners and managers CSV import and export.
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key, required this.books});
 
@@ -281,12 +280,33 @@ class _ContactsScreenState extends State<ContactsScreen> {
               ],
               if (book.canExport) ...[
                 const SizedBox(height: Space.x4),
-                TextButton.icon(
-                  onPressed: () => AppScope.of(context).openLink(
-                    Uri.parse('${AppConfig.webBaseUrl}/agent/contacts'),
-                  ),
-                  icon: const Icon(Icons.open_in_new),
-                  label: const Text('Import, export and merge on the website'),
+                Wrap(
+                  spacing: Space.x2,
+                  runSpacing: Space.x2,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('contacts-import'),
+                      onPressed: () async {
+                        final imported = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => ContactImportScreen(book: book),
+                          ),
+                        );
+                        if (imported == true && mounted) {
+                          _page = 1;
+                          _load();
+                        }
+                      },
+                      icon: const Icon(Icons.upload_file_outlined),
+                      label: const Text('Import from CSV'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('contacts-export'),
+                      onPressed: () => exportContactBook(context, book),
+                      icon: const Icon(Icons.download_outlined),
+                      label: const Text('Export to CSV'),
+                    ),
+                  ],
                 ),
               ],
             ],
@@ -577,6 +597,32 @@ class _ContactScreenState extends State<ContactScreen> {
                 '${contact.marketingAt == null ? '' : ', ${ViewerTime.format(_day, contact.marketingAt!)}'}'
                 '${contact.marketingSource == null ? '' : ' (${contact.marketingSource})'}',
         }, style: text.bodyMedium),
+        if (write)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('contact-merge'),
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      final merged = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => MergeContactScreen(
+                            book: widget.book,
+                            keep: contact,
+                          ),
+                        ),
+                      );
+                      if (merged != true || !context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('Merged.')));
+                      _reload();
+                    },
+              icon: const Icon(Icons.merge_outlined),
+              label: const Text('Merge a duplicate into this contact'),
+            ),
+          ),
         if (_failure != null) ...[
           const SizedBox(height: Space.x3),
           FailureBox(_failure!),

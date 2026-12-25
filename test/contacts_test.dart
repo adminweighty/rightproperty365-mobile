@@ -318,7 +318,8 @@ void main() {
       expect(find.text('Contacted (3)'), findsOneWidget);
       expect(find.text('1 reminder due'), findsOneWidget);
       expect(find.byKey(const Key('new-contact')), findsOneWidget);
-      expect(find.textContaining('Import, export and merge'), findsOneWidget);
+      expect(find.byKey(const Key('contacts-import')), findsOneWidget);
+      expect(find.byKey(const Key('contacts-export')), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const Key('contacts-search')),

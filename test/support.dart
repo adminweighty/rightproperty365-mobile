@@ -53,8 +53,12 @@ import 'package:rightproperty365/features/applications/form_builder.dart'
     show FormsRepository;
 import 'package:rightproperty365/features/developments/manage/managed_developments.dart'
     show ManagedDevelopmentsRepository;
+import 'package:rightproperty365/features/contacts/contacts_tools.dart'
+    show ContactToolsRepository;
 import 'package:rightproperty365/features/signing/agreements.dart'
     show AgreementsRepository;
+import 'package:rightproperty365/features/team/team_admin.dart'
+    show TeamAdminRepository;
 import 'package:rightproperty365/core/push/push_messaging.dart';
 import 'package:rightproperty365/core/api/offline.dart';
 import 'package:rightproperty365/core/calendar.dart';
@@ -405,6 +409,8 @@ class TestServices {
       onboarding: OnboardingRepository(workApi),
       agreements: AgreementsRepository(workApi),
       forms: FormsRepository(workApi),
+      teamAdmin: TeamAdminRepository(workApi),
+      contactTools: ContactToolsRepository(workApi),
       managedDevelopments: ManagedDevelopmentsRepository(workApi),
       api: workApi,
       ledger: LedgerRepository(workApi),

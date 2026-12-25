@@ -42,7 +42,9 @@ import '../features/notifications/notifications_repository.dart';
 import '../features/onboarding/onboarding.dart' show OnboardingRepository;
 import '../core/api/api_client.dart' show ApiClient;
 import '../features/applications/form_builder.dart' show FormsRepository;
+import '../features/contacts/contacts_tools.dart' show ContactToolsRepository;
 import '../features/signing/agreements.dart' show AgreementsRepository;
+import '../features/team/team_admin.dart' show TeamAdminRepository;
 import '../features/billing/subscription.dart' show MySubscriptionsRepository;
 import '../features/directory/data/my_profiles.dart';
 import '../features/tradesmen/tradesmen_repository.dart';
@@ -115,6 +117,8 @@ class AppServices {
     required this.onboarding,
     required this.agreements,
     required this.forms,
+    required this.teamAdmin,
+    required this.contactTools,
     required this.managedDevelopments,
     required this.api,
     required this.ledger,
@@ -175,6 +179,12 @@ class AppServices {
 
   /// An organisation's application forms.
   final FormsRepository forms;
+
+  /// Branches, join requests and the organisation's activity log.
+  final TeamAdminRepository teamAdmin;
+
+  /// Importing, exporting and merging contacts.
+  final ContactToolsRepository contactTools;
 
   /// A developer's own projects.
   final ManagedDevelopmentsRepository managedDevelopments;
