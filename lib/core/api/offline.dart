@@ -75,6 +75,9 @@ const offlinePaths = [
   // Public pages only: the directories, a profile and the home figures.
   '/v1/directory',
   '/v1/trust',
+  // The published privacy notice, for the version consent is recorded
+  // against.
+  '/v1/legal/privacy',
   '/v1/me',
   '/v1/me/saved-listings',
   '/v1/me/property-requests',

@@ -8,7 +8,6 @@ import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
-import '../../core/config.dart';
 import '../../core/market_time.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
@@ -19,6 +18,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_repository.dart' show ContactBook;
 import 'venue_repository.dart';
 import '../../core/viewer_time.dart';
+import '../legal/privacy_notice.dart';
 
 String _hours(int minutes) {
   final h = minutes / 60;
@@ -177,7 +177,7 @@ class _HourlyBookingScreenState extends State<HourlyBookingScreen> {
         quote.id,
         message: _message.text,
         attendees: int.tryParse(_attendees.text.trim()),
-        privacyVersion: AppConfig.privacyNoticeVersion,
+        privacyVersion: PrivacyNotice.version,
       );
       if (mounted) setState(() => _sent = sent);
     } on ApiFailure catch (failure) {

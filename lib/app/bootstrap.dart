@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart'
@@ -13,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api/api_client.dart';
 import '../core/api/language.dart';
 import '../features/legal/legal.dart';
+import '../features/legal/privacy_notice.dart';
 import '../features/developments/development.dart';
 import '../core/config.dart';
 import '../core/location.dart';
@@ -84,6 +86,7 @@ Future<AppServices> bootstrap() async {
     connectivity: connectivity,
   );
   connectivity.probe = api.ping;
+  unawaited(PrivacyNotice.refresh(api));
   api.userAgent =
       'RightProperty365/${AppConfig.appVersion} '
       '(${defaultTargetPlatform == TargetPlatform.iOS ? 'iOS' : 'Android'})';

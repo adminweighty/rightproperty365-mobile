@@ -11,13 +11,13 @@ import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/api/api_client.dart';
-import '../../../core/config.dart';
 import '../../../core/terminology.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/searchable_select.dart';
 import '../data/auth_models.dart';
 import 'auth_screens.dart';
+import '../../legal/privacy_notice.dart';
 
 /// The two kinds of account. A registration is one or the other: the API
 /// refuses a mix of Property Seeker roles and any other role.
@@ -167,7 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password: _password.text,
         roles: _roles.toList(),
         consentAccepted: _consent,
-        privacyVersion: AppConfig.privacyNoticeVersion,
+        privacyVersion: PrivacyNotice.version,
         captchaId: captcha.id,
         captchaAnswer: _answer.text,
       );

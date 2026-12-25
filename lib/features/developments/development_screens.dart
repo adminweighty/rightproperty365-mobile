@@ -8,7 +8,6 @@ import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
 import '../../core/api/api_client.dart';
-import '../../core/config.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
 import '../analytics/analytics_tracker.dart' show AnalyticsPlacement;
@@ -18,6 +17,7 @@ import '../enquiries/presentation/enquiry_form.dart';
 import '../listings/presentation/video_tour_section.dart';
 import '../listings/presentation/widgets/listing_card.dart';
 import 'development.dart';
+import '../legal/privacy_notice.dart';
 
 /// A project's photo: a bundled sample, or the API's.
 class DevelopmentImage extends StatelessWidget {
@@ -763,7 +763,7 @@ class _DevelopmentEnquiryScreenState extends State<DevelopmentEnquiryScreen> {
                     contactMethod: input.contactMethod,
                     contact: input.contact,
                     consentAccepted: input.consentAccepted,
-                    privacyVersion: AppConfig.privacyNoticeVersion,
+                    privacyVersion: PrivacyNotice.version,
                   ),
                 );
                 await services.activity.recordRequest(

@@ -44,7 +44,22 @@ flutter build appbundle --release --build-name=1.0.0 --build-number=1 --dart-def
 
 Then upload `build/app/outputs/bundle/release/app-release.aab` to Play Console (internal testing first). Without an upload key, the build is signed with the debug key and Gradle warns: Play Console refuses such a build.
 
-Check the API and web addresses against production before the first release. `API_BASE_URL` defaults to the Android emulator's development address.
+Check the API and web addresses against production before the first release.
+
+### Build settings (`--dart-define`)
+
+| Setting | Needed | What it is |
+| --- | --- | --- |
+| `API_BASE_URL` | Always | The API's https address, without a trailing slash. A release build made without it (or with a local or http address) does not start: it shows "This version of the app cannot start" and sends no request. |
+| `WEB_BASE_URL` | Staging only | The website the app hands over to (payments, reports). Defaults to `https://rightproperty365.com`. |
+| `APP_VERSION` | Always | The same as `--build-name`; sent with the push registration. |
+| `MAP_TILE_URL` | For the map | The tile URL template, for example `https://tiles.example.com/{z}/{x}/{y}.png`. Use the same provider as the website. A provider key goes in this URL at build time (a build-server secret), never in the repository. |
+| `MAP_ATTRIBUTION` | For the map | The attribution text the tile provider requires, for example `© Example contributors`. Quote it: it has spaces. |
+| `DEMO_SIGNING_CODE` | Never in production | Staging's demo signing code, shown as a hint. |
+
+Without **both** `MAP_TILE_URL` and `MAP_ATTRIBUTION` a release build has no map: Search stays a list and the listing page shows no location map. Debug builds fall back to OpenStreetMap's public tiles, whose usage policy does not allow a published app, so a release build never uses them.
+
+The privacy notice version recorded with each consent is read from the API (`GET /v1/legal/privacy`); nothing needs setting for it.
 
 ## iOS (App Store)
 

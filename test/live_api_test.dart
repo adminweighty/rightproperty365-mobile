@@ -108,7 +108,7 @@ void main() {
         contactMethod: ContactMethod.email,
         contact: EnquiryContact(),
         consentAccepted: true,
-        privacyVersion: AppConfig.privacyNoticeVersion,
+        privacyVersion: AppConfig.privacyNoticeFallback,
       ),
     );
     final requests = await ApiMyRequestsRepository(api).list();
@@ -612,7 +612,7 @@ void main() {
       quote.id,
       message: 'Live check',
       attendees: 5,
-      privacyVersion: AppConfig.privacyNoticeVersion,
+      privacyVersion: AppConfig.privacyNoticeFallback,
     );
     expect(sent.status, 'REQUESTED');
     expect(sent.reference, startsWith('VB-'));
@@ -1659,7 +1659,7 @@ void main() {
           email: 'live.check@example.test',
         ),
         consentAccepted: true,
-        privacyVersion: AppConfig.privacyNoticeVersion,
+        privacyVersion: AppConfig.privacyNoticeFallback,
       ),
     );
     expect(receipt.reference, isNotEmpty);
@@ -1687,7 +1687,7 @@ void main() {
             email: 'live.check@example.test',
           ),
           consentAccepted: true,
-          privacyVersion: AppConfig.privacyNoticeVersion,
+          privacyVersion: AppConfig.privacyNoticeFallback,
         ),
       ),
       throwsA(isA<ApiFailure>().having((f) => f.status, 'status', 400)),

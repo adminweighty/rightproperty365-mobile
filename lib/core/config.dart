@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
 
 import 'location.dart';
 
@@ -10,8 +10,36 @@ abstract final class AppConfig {
   /// emulator. Use http://localhost:8080 for the iOS simulator.
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: developmentApiBaseUrl,
   );
+
+  /// The Android emulator's address for a server on the development
+  /// machine. Never valid in a build that is given to anyone.
+  static const developmentApiBaseUrl = 'http://10.0.2.2:8080';
+
+  /// Why this build must not start, or null. A release build has to name
+  /// the API it talks to (`--dart-define=API_BASE_URL=https://…`).
+  static String? get releaseProblem =>
+      releaseProblemFor(apiBaseUrl, release: kReleaseMode);
+
+  /// See [releaseProblem]. A release build needs an https address that is
+  /// not this machine or the emulator's host.
+  static String? releaseProblemFor(String apiBaseUrl, {required bool release}) {
+    if (!release) return null;
+    final uri = Uri.tryParse(apiBaseUrl.trim());
+    const local = {'10.0.2.2', 'localhost', '127.0.0.1', '::1', '0.0.0.0'};
+    if (apiBaseUrl == developmentApiBaseUrl ||
+        uri == null ||
+        uri.host.isEmpty ||
+        local.contains(uri.host)) {
+      return 'API_BASE_URL is not set: this build points at a development '
+          'machine.';
+    }
+    if (uri.scheme != 'https') {
+      return 'API_BASE_URL must be an https address in a release build.';
+    }
+    return null;
+  }
 
   /// The website, for pages the app hands over to (detailed reports, how
   /// statistics are counted).
@@ -26,8 +54,9 @@ abstract final class AppConfig {
     defaultValue: '1.1.0',
   );
 
-  /// Version of the privacy notice a customer consents to with a request.
-  static const privacyNoticeVersion = '2026-11-draft';
+  /// The privacy notice version used until the API has said which version
+  /// is published (see `PrivacyNotice`).
+  static const privacyNoticeFallback = '2026-11-draft';
 
   /// The demo signing code a test server accepts (staging: 1234), shown as a
   /// hint on the signing screen. Empty for production builds.

@@ -8,7 +8,6 @@ import '../../../app/app_scope.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../core/config.dart';
 import '../../../core/terminology.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/badge.dart';
@@ -21,6 +20,7 @@ import '../../analytics/analytics_tracker.dart';
 import '../data/profile.dart';
 import 'reviews_widgets.dart';
 import 'widgets/profile_widgets.dart';
+import '../../legal/privacy_notice.dart';
 
 const _notFound = MessageView(
   icon: Icons.person_search_outlined,
@@ -344,7 +344,7 @@ class _ProfileEnquiryScreenState extends State<ProfileEnquiryScreen> {
                   contactMethod: input.contactMethod,
                   contact: input.contact,
                   consentAccepted: input.consentAccepted,
-                  privacyVersion: AppConfig.privacyNoticeVersion,
+                  privacyVersion: PrivacyNotice.version,
                 ),
               );
               // Kept on this phone so the reference can be found again.

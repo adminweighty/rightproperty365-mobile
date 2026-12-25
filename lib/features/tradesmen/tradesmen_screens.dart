@@ -5,7 +5,6 @@ import '../../app/app_scope.dart';
 import '../../app/router.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/tokens.dart';
-import '../../core/config.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/badge.dart';
 import '../../core/widgets/brand.dart';
@@ -15,6 +14,7 @@ import '../enquiries/presentation/enquiry_form.dart';
 import '../listings/data/listing.dart';
 import '../listings/presentation/widgets/listing_card.dart';
 import 'tradesmen_repository.dart';
+import '../legal/privacy_notice.dart';
 
 const _intro =
     'The trades and services around a property: who builds it, fixes it, '
@@ -838,7 +838,7 @@ class _TradesmanEnquiryScreenState extends State<TradesmanEnquiryScreen> {
                     contactMethod: input.contactMethod,
                     contact: input.contact,
                     consentAccepted: input.consentAccepted,
-                    privacyVersion: AppConfig.privacyNoticeVersion,
+                    privacyVersion: PrivacyNotice.version,
                   ),
                 );
                 await services.activity.recordRequest(

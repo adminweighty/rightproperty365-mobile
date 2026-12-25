@@ -4,11 +4,11 @@ import '../../../app/app_scope.dart';
 import '../../analytics/analytics_tracker.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/tokens.dart';
-import '../../../core/config.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../enquiries/presentation/enquiry_form.dart';
 import '../../listings/data/listing.dart';
 import '../data/property_request.dart';
+import '../../legal/privacy_notice.dart';
 
 /// Loads the listing for the route, then shows the request form.
 class PropertyRequestScreen extends StatefulWidget {
@@ -102,7 +102,7 @@ class PropertyRequestForm extends StatelessWidget {
             contactMethod: input.contactMethod,
             contact: input.contact,
             consentAccepted: input.consentAccepted,
-            privacyVersion: AppConfig.privacyNoticeVersion,
+            privacyVersion: PrivacyNotice.version,
           ),
         );
         // Kept on this phone so the reference can be found again in Activity.
