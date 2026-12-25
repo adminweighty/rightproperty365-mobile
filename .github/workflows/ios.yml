@@ -1,0 +1,121 @@
+# iOS on a macOS runner: the checks the Windows machine cannot run.
+#
+# Builds the app for iPhone without signing (no Apple team, certificate or
+# provisioning profile is involved) and runs the analyzer and the tests.
+# A passing run shows the iOS project, its Swift packages / pods and the
+# Dart code compile for iOS. It does not show that the app runs on an
+# iPhone, that push (APNs) or Universal Links work, or that it can be
+# signed and uploaded: those need the Apple developer account.
+name: iOS build
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # firebase-ios-sdk 13 (firebase_messaging 17) needs Swift tools 6.2,
+      # which comes with Xcode 26; the runner's default Xcode is older.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # The version this app is developed with (flutter --version).
+          flutter-version: 3.50.0
+          cache: true
+
+      - name: Flutter and Xcode versions
+        run: |
+          flutter --version
+          xcodebuild -version
+          swift --version
+          # Readable on the run page without signing in.
+          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ')"
+
+      - name: Packages
+        run: flutter pub get
+
+      - name: Analyze
+        id: analyze
+        run: flutter analyze
+
+      # Run on UTC, as the runner is: the development machine is UTC+2, so
+      # together they catch code that leans on the phone's own time zone.
+      - name: Tests
+        id: tests
+        run: flutter test --file-reporter json:build/test-report.json
+
+      # Job logs need a GitHub sign-in to read; annotations do not. Each
+      # failing test becomes an annotation with its name and error.
+      - name: Failing tests as annotations
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          python3 - <<'PY'
+          import json
+          names, errors = {}, {}
+          for line in open('build/test-report.json'):
+              try:
+                  e = json.loads(line)
+              except ValueError:
+                  continue
+              if e.get('type') == 'testStart':
+                  t = e['test']
+                  names[t['id']] = (t['name'], t.get('url') or t.get('root_url') or '')
+              elif e.get('type') == 'error':
+                  errors.setdefault(e['testID'], []).append(e.get('error', ''))
+          for test_id, errs in errors.items():
+              name, url = names.get(test_id, ('(loading)', ''))
+              where = url.split('/test/')[-1] if '/test/' in url else url
+              message = (' | '.join(errs))[:900].replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+              print(f'::error title=test/{where}: {name[:120]}::{message}')
+          PY
+
+      # Also when tests fail (the job still fails), so every run says
+      # whether the app compiles for iPhone.
+      - name: Build for iPhone, unsigned
+        id: build
+        if: ${{ !cancelled() && steps.analyze.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          flutter build ios --release --no-codesign 2>&1 | tee build/ios-build.log
+
+      # As for the tests: the build's errors as annotations, readable
+      # without signing in to GitHub.
+      - name: Build errors as annotations
+        if: ${{ !cancelled() && steps.build.outcome == 'failure' }}
+        run: |
+          python3 - <<'PY'
+          import re
+          lines = open('build/ios-build.log', errors='replace').read().splitlines()
+          wanted = [l for l in lines if re.search(r'(?i)(error|failed|exception|could not|not found|unable to)', l)]
+          def escape(text):
+              return text.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          print('::error title=iOS build: error lines::' + escape('\n'.join(wanted[:60]) or '(none matched)'))
+          print('::error title=iOS build: last 60 lines::' + escape('\n'.join(lines[-60:])))
+          PY
+
+      - name: Keep the unsigned app for a week
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Runner-unsigned
+          path: build/ios/iphoneos/Runner.app
+          retention-days: 7

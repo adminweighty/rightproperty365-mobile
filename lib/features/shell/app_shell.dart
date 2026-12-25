@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/async_view.dart';
+import '../../app/app_scope.dart';
 
-/// Bottom navigation around the four top-level sections.
+/// Bottom navigation around the five top-level sections.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
@@ -11,6 +11,7 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final centre = AppScope.of(context).notificationCentre;
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
@@ -19,67 +20,49 @@ class AppShell extends StatelessWidget {
             top: BorderSide(color: Theme.of(context).dividerTheme.color!),
           ),
         ),
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          // Tapping the current tab again returns to its first screen.
-          onDestinationSelected: (index) => shell.goBranch(
-            index,
-            initialLocation: index == shell.currentIndex,
-          ),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-            NavigationDestination(
-              icon: Icon(Icons.inbox_outlined),
-              selectedIcon: Icon(Icons.inbox),
-              label: 'Activity',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Account',
-            ),
-          ],
+        child: ListenableBuilder(
+          listenable: centre,
+          builder: (context, _) => _bar(centre.unreadCount),
         ),
       ),
     );
   }
-}
 
-/// Placeholder. My Property Activity needs sign-in, which is not built yet.
-class ActivityScreen extends StatelessWidget {
-  const ActivityScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Activity')),
-    body: const MessageView(
-      icon: Icons.inbox_outlined,
-      title: 'Your activity will appear here',
-      body:
-          'Saved properties, enquiries, applications and viewings will be listed here once sign-in is available. '
-          'Until then, keep the reference shown after you send a request.',
-    ),
-  );
-}
-
-/// Placeholder. Sign-in, preferences and account deletion are not built yet.
-class AccountScreen extends StatelessWidget {
-  const AccountScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Account')),
-    body: const MessageView(
-      icon: Icons.person_outline,
-      title: 'Sign-in is not available yet',
-      body:
-          'You can browse and send requests as a guest. Accounts, notification preferences and '
-          'account deletion will be added here.',
-    ),
-  );
+  Widget _bar(int unread) {
+    Widget activity(IconData icon) => unread == 0
+        ? Icon(icon)
+        : Badge.count(count: unread, child: Icon(icon));
+    return NavigationBar(
+      selectedIndex: shell.currentIndex,
+      // Tapping the current tab again returns to its first screen.
+      onDestinationSelected: (index) =>
+          shell.goBranch(index, initialLocation: index == shell.currentIndex),
+      destinations: [
+        const NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home),
+          label: 'Home',
+        ),
+        const NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+        const NavigationDestination(
+          icon: Icon(Icons.menu_book_outlined),
+          selectedIcon: Icon(Icons.menu_book),
+          label: 'Directory',
+        ),
+        NavigationDestination(
+          icon: activity(Icons.inbox_outlined),
+          selectedIcon: activity(Icons.inbox),
+          label: 'Activity',
+          tooltip: unread == 0
+              ? null
+              : 'Activity, $unread unread notifications',
+        ),
+        const NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          selectedIcon: Icon(Icons.person),
+          label: 'Account',
+        ),
+      ],
+    );
+  }
 }

@@ -1,20 +1,17 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../core/api/api_client.dart';
-import '../core/config.dart';
-import '../features/listings/data/listing_repository.dart';
-import '../features/property_requests/data/property_request_repository.dart';
+import '../core/widgets/offline_banner.dart';
+import '../features/legal/legal_screens.dart';
+import '../features/notifications/notification_bell.dart';
 import 'app_scope.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
 class RightPropertyApp extends StatefulWidget {
-  const RightPropertyApp({super.key, this.listings, this.propertyRequests});
+  const RightPropertyApp({super.key, required this.services});
 
-  /// Overrides for tests. Production uses the defaults below.
-  final ListingRepository? listings;
-  final PropertyRequestRepository? propertyRequests;
+  final AppServices services;
 
   @override
   State<RightPropertyApp> createState() => _RightPropertyAppState();
@@ -22,14 +19,34 @@ class RightPropertyApp extends StatefulWidget {
 
 class _RightPropertyAppState extends State<RightPropertyApp> {
   late final GoRouter _router = buildRouter();
-  late final ListingRepository _listings =
-      widget.listings ?? const SampleListingRepository();
-  late final PropertyRequestRepository _requests =
-      widget.propertyRequests ??
-      ApiPropertyRequestRepository(ApiClient(baseUrl: AppConfig.apiBaseUrl));
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final PushHandler _push = PushHandler(
+    services: widget.services,
+    router: _router,
+    messenger: _messenger,
+  );
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back on screen: the count and the phone's permission may have changed.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        final connectivity = widget.services.connectivity;
+        if (!connectivity.online) connectivity.retry();
+        widget.services.notificationCentre.refresh();
+        widget.services.legal.refresh();
+        widget.services.notificationCentre.refreshPushState();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _push.start());
+  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _push.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -37,14 +54,22 @@ class _RightPropertyAppState extends State<RightPropertyApp> {
   @override
   Widget build(BuildContext context) {
     return AppScope(
-      listings: _listings,
-      propertyRequests: _requests,
+      services: widget.services,
       child: MaterialApp.router(
         title: 'RightProperty365',
         debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messenger,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         routerConfig: _router,
+        builder: (context, child) => OfflineBanner(
+          connectivity: widget.services.connectivity,
+          child: LegalBanner(
+            centre: widget.services.legal,
+            router: _router,
+            child: child!,
+          ),
+        ),
       ),
     );
   }

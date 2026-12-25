@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Needed in release builds to call the RightProperty365 API. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13+: asked only when the person turns notifications on, after
+         signing in, never at first launch. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Map search "Near me" only: asked when the button is tapped, with the
+         reason shown first. The app works fully if it is refused. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="RightProperty365"
         android:name="${applicationName}"
@@ -26,6 +33,52 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+
+            <!-- Flutter hands incoming links to go_router (lib/app/router.dart). -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
+
+            <!-- Website links open the app instead of the website (Android App
+                 Links): email links (/verify-email, /reset-password, /sign/,
+                 /invitations/, /confirm-email-change), listings, directory
+                 profiles, Tradesmen, Venues, applying, and the account and work
+                 areas (applications, bookings, notifications).
+                 Android only does this without asking once the website serves
+                 /.well-known/assetlinks.json for this app (see README). The
+                 hosts must match the backend's WEB_BASE_URL. A path the app has
+                 no screen for opens the website in a browser tab. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="rightproperty365.com"/>
+                <data android:host="www.rightproperty365.com"/>
+                <data android:path="/verify-email"/>
+                <data android:path="/reset-password"/>
+                <data android:path="/confirm-email-change"/>
+                <data android:pathPrefix="/listings/"/>
+                <data android:pathPrefix="/directory/"/>
+                <data android:pathPrefix="/apply/"/>
+                <data android:pathPrefix="/sign/"/>
+                <data android:pathPrefix="/invitations/"/>
+                <data android:pathPrefix="/account/"/>
+                <data android:pathPrefix="/agent/"/>
+                <data android:path="/developments"/>
+                <data android:pathPrefix="/developments/"/>
+                <data android:path="/tradesmen"/>
+                <data android:path="/venues"/>
+                <data android:path="/pricing"/>
+                <data android:pathPrefix="/pricing/"/>
+            </intent-filter>
+
+            <!-- App-only links, for example rightproperty365://app/verify-email?token=...
+                 These need no website set-up. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="rightproperty365" android:host="app"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -39,6 +92,12 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Opening a YouTube tour in the YouTube app or the browser, and
+             links handed off to the website. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
