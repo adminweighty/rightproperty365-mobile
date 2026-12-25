@@ -43,8 +43,7 @@ class MapSearchPage {
   final int mappableTotal;
 }
 
-/// Listings from the API (`GET /v1/listings`), for the map, and for opening
-/// a listing the bundled sample does not have.
+/// Listings from the API (`GET /v1/listings` and `/v1/listings/{slug}`).
 class ApiListingSearch {
   ApiListingSearch(this._api, {required this.apiBase});
 
@@ -78,6 +77,31 @@ class ApiListingSearch {
       listings: listings,
       total: body['total'] as int? ?? listings.length,
       mappableTotal: body['mappable_total'] as int? ?? listings.length,
+    );
+  }
+
+  /// One page of the listings matching [filters].
+  Future<ListingPage> page(ListingFilters filters, {int page = 1}) async {
+    final body = (await _api.get(
+      Uri(
+        path: '/v1/listings',
+        queryParameters: {
+          ..._filters(filters),
+          'page': '$page',
+          'page_size': '$pageSize',
+        },
+      ).toString(),
+    )).body;
+    final listings = [
+      for (final item in (body['items'] as List?) ?? const [])
+        if (item is Map<String, dynamic>)
+          Listing.fromApi(item, apiBase: apiBase),
+    ];
+    return ListingPage(
+      listings: listings,
+      page: (body['page'] as num?)?.toInt() ?? page,
+      total: (body['total'] as num?)?.toInt() ?? listings.length,
+      totalPages: (body['total_pages'] as num?)?.toInt() ?? 1,
     );
   }
 
@@ -141,27 +165,56 @@ class ApiListingSearch {
   }
 }
 
-/// The bundled sample listings for browsing, with the API behind them for a
-/// listing the sample does not have (one opened from the map or a link).
-class SampleThenApiListingRepository implements ListingRepository {
-  SampleThenApiListingRepository(this.sample, this.api);
+/// Listings from the API, for Home, Search and the listing page. Offline,
+/// the API client answers with this phone's last copy of the same request.
+class ApiListingRepository implements ListingRepository {
+  ApiListingRepository(this._api, this._search);
 
-  final ListingRepository sample;
-  final ApiListingSearch api;
+  final ApiClient _api;
+  final ApiListingSearch _search;
+
+  @override
+  Future<ListingPage> page([
+    ListingFilters filters = const ListingFilters(),
+    int page = 1,
+  ]) => _search.page(filters, page: page);
 
   @override
   Future<List<Listing>> search([
     ListingFilters filters = const ListingFilters(),
-  ]) => sample.search(filters);
+  ]) async => (await page(filters)).listings;
 
   @override
-  Future<Listing?> bySlug(String slug) async {
-    final bundled = await sample.bySlug(slug);
-    if (bundled != null) return bundled;
+  Future<Listing?> bySlug(String slug) => _search.bySlug(slug);
+
+  @override
+  Future<List<SearchSuggestion>> suggest(String term) async {
+    final q = term.trim();
+    if (q.length < 2) return const [];
     try {
-      return await api.bySlug(slug);
+      final body = (await _api.get(
+        Uri(path: '/v1/listings/suggest', queryParameters: {'q': q}).toString(),
+      )).body;
+      return [
+        for (final item in (body['suggestions'] as List?) ?? const [])
+          if (item is Map<String, dynamic> && item['label'] is String)
+            (
+              type: item['type'] as String? ?? '',
+              label: item['label'] as String,
+              value: item['value'] as String? ?? item['label'] as String,
+            ),
+      ];
     } on ApiFailure {
-      return null; // Offline: the listing page says it is not available.
+      return const []; // Suggestions are a help, never an error.
+    }
+  }
+
+  @override
+  Future<TrustSummary?> trust() async {
+    try {
+      return TrustSummary.fromJson((await _api.get('/v1/trust/summary')).body);
+    } on ApiFailure {
+      return null;
     }
   }
 }

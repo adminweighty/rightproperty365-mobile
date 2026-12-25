@@ -72,6 +72,9 @@ void forgetAtSignOut(
 /// GET paths whose answers are kept for offline use.
 const offlinePaths = [
   '/v1/listings',
+  // Public pages only: the directories, a profile and the home figures.
+  '/v1/directory',
+  '/v1/trust',
   '/v1/me',
   '/v1/me/saved-listings',
   '/v1/me/property-requests',

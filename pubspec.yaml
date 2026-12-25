@@ -45,9 +45,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # SAMPLE data and photos mirrored from the web repository by
-    # tool/sync_web_data.mjs. Do not edit by hand.
-    - assets/data/
+    # City photos, and the photos of the sample listings the API serves
+    # from /assets/images/.
     - assets/images/
     # Official logo kit v4.1.
     - assets/brand/

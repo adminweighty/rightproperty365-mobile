@@ -192,7 +192,7 @@ class AppServices {
   /// The phone's position, for Near me.
   final Locate locate;
 
-  /// What the public listing adds to the bundled sample listings (the
+  /// What the public listing adds to a listing card (the
   /// video tour).
   final ListingDetailsRepository listingDetails;
 

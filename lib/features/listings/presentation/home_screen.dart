@@ -12,10 +12,21 @@ import '../../../core/format.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/reveal.dart';
+import '../../directory/data/profile.dart';
 import '../../directory/presentation/directory_screens.dart';
 import '../../analytics/analytics_tracker.dart';
 import '../data/listing.dart';
+import '../data/listing_repository.dart';
 import 'widgets/listing_card.dart';
+
+/// What Home shows: the newest listings with how many there are in all,
+/// the directories, and the public figures. The last two are left out when
+/// they cannot be read; the listings are what the page needs.
+typedef _HomeData = ({
+  ListingPage page,
+  List<DirectoryInfo> directories,
+  TrustSummary? trust,
+});
 
 /// Cities that have a bundled photo. Others get a brand-coloured tile.
 const _cityPhotos = {
@@ -45,12 +56,26 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _query = TextEditingController();
-  Future<List<Listing>>? _listings;
+  Future<_HomeData>? _data;
+
+  Future<_HomeData> _load() async {
+    final services = AppScope.of(context);
+    final directories = services.directory.directories().then(
+      (d) => d,
+      onError: (Object _) => const <DirectoryInfo>[],
+    );
+    final trust = services.listings.trust().then(
+      (t) => t,
+      onError: (Object _) => null,
+    );
+    final page = await services.listings.page();
+    return (page: page, directories: await directories, trust: await trust);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _listings ??= AppScope.of(context).listings.search();
+    _data ??= _load();
   }
 
   @override
@@ -64,13 +89,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AsyncView<List<Listing>>(
-        future: _listings!,
+      body: AsyncView<_HomeData>(
+        future: _data!,
         onRetry: () => setState(() {
-          _listings = AppScope.of(context).listings.search();
+          _data = _load();
         }),
-        builder: (context, listings) =>
-            _HomeContent(listings: listings, query: _query, onSearch: _search),
+        builder: (context, data) =>
+            _HomeContent(data: data, query: _query, onSearch: _search),
       ),
     );
   }
@@ -78,19 +103,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _HomeContent extends StatelessWidget {
   const _HomeContent({
-    required this.listings,
+    required this.data,
     required this.query,
     required this.onSearch,
   });
 
-  final List<Listing> listings;
+  final _HomeData data;
   final TextEditingController query;
   final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
-    final directory = AppScope.of(context).directory;
-    final text = Theme.of(context).textTheme;
+    final listings = data.page.listings;
+    final trust = data.trust;
 
     final newest = [...listings]
       ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
@@ -107,7 +132,9 @@ class _HomeContent extends StatelessWidget {
     );
     final cities = _countBy(listings.map((l) => l.city));
     final suburbs = _countBy(listings.map((l) => l.suburb)).take(10).toList();
-    final advertisers = listings.map((l) => l.advertiser.name).toSet().length;
+    final advertisers =
+        trust?.verifiedAdvertisers ??
+        listings.map((l) => l.advertiser.name).toSet().length;
 
     void open(Listing listing, String scope) =>
         context.push(Routes.listing(listing.slug, heroScope: scope));
@@ -160,9 +187,9 @@ class _HomeContent extends StatelessWidget {
           onOpen: (listing) => open(listing, 'hero'),
         ),
         _Stats([
-          (listings.length, 'properties'),
+          (trust?.publicListings ?? data.page.total, 'properties'),
           (cities.length, 'cities and towns'),
-          (advertisers, 'advertisers'),
+          (advertisers, trust == null ? 'advertisers' : 'verified advertisers'),
         ]),
         rail('Just listed', 'new', newest.take(8).toList(), Routes.search(), 1),
         rail('Featured collection', 'featured', featured, Routes.search(), 2),
@@ -273,27 +300,16 @@ class _HomeContent extends StatelessWidget {
             onAction: () => context.go(Routes.directory),
           ),
         ),
-        for (final info in directory.directories)
+        for (final info in data.directories)
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.x4, 0, Space.x4, Space.x3),
             child: DirectoryTile(
               info: info,
-              count: directoryCount(directory, info.kind),
+              count: info.count,
               onTap: () => openDirectory(context, info.kind),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.x4,
-            Space.x3,
-            Space.x4,
-            Space.x8,
-          ),
-          child: Text(
-            'Development build. Listings and profiles shown are sample data.',
-            style: text.bodySmall,
-          ),
-        ),
+        const SizedBox(height: Space.x8),
       ],
     );
   }

@@ -1,5 +1,6 @@
 import '../../../core/format.dart';
 import '../../../core/terminology.dart';
+import '../../directory/data/profile.dart' show ProfileRef;
 
 enum DealType {
   sale('For sale', 'For sale'),
@@ -83,7 +84,8 @@ class Advertiser {
   final bool verified;
 }
 
-/// A bundled sample photo. Real photos will come from object storage.
+/// A listing's first photo: one of the sample photos kept with the app, or
+/// an uploaded one served by the API.
 class ListingImage {
   const ListingImage({this.asset = '', this.url, required this.alt});
 
@@ -152,6 +154,8 @@ class Listing {
     this.placementKind,
     this.apiPlacementLabel,
     this.apiRentalKind,
+    this.agencyProfile,
+    this.agentProfile,
   });
 
   /// From the API's public `Listing` (search results and the listing
@@ -241,54 +245,14 @@ class Listing {
       placementKind: placement?['kind'] as String?,
       apiPlacementLabel: placement?['label'] as String?,
       apiRentalKind: RentalKind.fromCode(json['rental_kind']),
+      agencyProfile: ProfileRef.fromApi(advertiser['agency'], apiBase: apiBase),
+      agentProfile: ProfileRef.fromApi(advertiser['agent'], apiBase: apiBase),
       position: ListingLocation.fromJson(json['location']),
       hasVideo: json['has_video'] == true,
       closedState: switch (json['closed_state']) {
         final String s when s == 'SOLD' || s == 'LET' => s,
         _ => null,
       },
-    );
-  }
-
-  /// Parses one entry of assets/data/listings.json (the web's `Listing`).
-  factory Listing.fromJson(Map<String, dynamic> json) {
-    final price = json['price'] as Map<String, dynamic>;
-    final advertiser = json['advertiser'] as Map<String, dynamic>;
-    final image = json['image'] as Map<String, dynamic>;
-    return Listing(
-      id: json['id'] as String,
-      slug: json['slug'] as String,
-      image: ListingImage(
-        asset: 'assets/images/${image['file']}',
-        alt: image['alt'] as String,
-      ),
-      reference: json['reference'] as String,
-      listedBy: json['listedBy'] as String,
-      publishedAt: DateTime.parse(json['publishedAt'] as String),
-      title: json['title'] as String,
-      deal: DealType.values.byName(json['deal'] as String),
-      category: ListingCategory.values.byName(json['category'] as String),
-      propertyType: json['propertyType'] as String,
-      price: Money(price['amount'] as String, price['currency'] as String),
-      pricePerMonth: json['pricePeriod'] == 'month',
-      suburb: json['suburb'] as String,
-      city: json['city'] as String,
-      marketCode: json['marketCode'] as String,
-      bedrooms: json['bedrooms'] as int?,
-      bathrooms: json['bathrooms'] as int?,
-      floorArea: json['floorArea'] as int?,
-      landArea: json['landArea'] as int?,
-      summary: json['summary'] as String,
-      description: json['description'] as String,
-      features: List<String>.from(json['features'] as List),
-      advertiser: Advertiser(
-        name: advertiser['name'] as String,
-        kind: advertiser['kind'] == 'agency'
-            ? AdvertiserKind.agency
-            : AdvertiserKind.privateSeller,
-        verified: advertiser['verified'] as bool,
-      ),
-      featured: json['featured'] as bool? ?? false,
     );
   }
 
@@ -321,7 +285,11 @@ class Listing {
   final Advertiser advertiser;
   final bool featured;
 
-  /// Only listings from the API carry these (the bundled sample has none).
+  /// The directory pages of the listing's agency and agent, when they
+  /// have one.
+  final ProfileRef? agencyProfile;
+  final ProfileRef? agentProfile;
+
   final ListingLocation? position;
   final bool hasVideo;
 
@@ -412,6 +380,8 @@ class Listing {
     placementKind: placementKind,
     apiPlacementLabel: apiPlacementLabel,
     apiRentalKind: apiRentalKind,
+    agencyProfile: agencyProfile,
+    agentProfile: agentProfile,
   );
 
   String get location => '$suburb, $city';

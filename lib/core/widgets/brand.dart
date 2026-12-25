@@ -157,10 +157,14 @@ class BrandSearchField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onSubmitted,
+    this.onChanged,
   });
 
   final TextEditingController controller;
   final VoidCallback onSubmitted;
+
+  /// Told what is typed, for suggestions.
+  final ValueChanged<String>? onChanged;
 
   static const label = 'Suburb, city or property type';
 
@@ -171,6 +175,7 @@ class BrandSearchField extends StatelessWidget {
       child: TextField(
         controller: controller,
         textInputAction: TextInputAction.search,
+        onChanged: onChanged,
         onSubmitted: (_) => onSubmitted(),
         decoration: InputDecoration(
           labelText: label,

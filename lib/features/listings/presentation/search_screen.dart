@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../../core/widgets/brand.dart';
 import '../../analytics/analytics_tracker.dart';
 import '../../analytics/impressions.dart';
 import '../data/listing.dart';
+import '../data/listing_repository.dart';
 import '../../saved/saved_searches_screen.dart' show saveSearch;
 import 'map_search_view.dart';
 import 'widgets/listing_card.dart';
@@ -30,7 +33,18 @@ class _SearchScreenState extends State<SearchScreen> {
 
   /// The tab of Rentals & Short-Lets; only while [_deal] is rent.
   late RentalTab _rental = widget.initial.rental ?? RentalTab.all;
-  Future<List<Listing>>? _results;
+  Future<ListingPage>? _results;
+
+  /// The pages after the first, and the paging state.
+  final _more = <Listing>[];
+  int _page = 1;
+  bool _loadingMore = false;
+  bool _moreFailed = false;
+
+  /// Places and words offered for what is being typed.
+  List<SearchSuggestion> _suggestions = const [];
+  Timer? _suggestTimer;
+  int _suggestRound = 0;
 
   /// The list is the default and always works; the map needs a tile source
   /// and the API.
@@ -46,7 +60,52 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _results ??= AppScope.of(context).listings.search(_filters);
+    _results ??= AppScope.of(context).listings.page(_filters);
+  }
+
+  /// Asks for suggestions a moment after the last key, so each letter is
+  /// not a request.
+  void _typed(String text) {
+    _suggestTimer?.cancel();
+    final round = ++_suggestRound;
+    if (text.trim().length < 2) {
+      if (_suggestions.isNotEmpty) setState(() => _suggestions = const []);
+      return;
+    }
+    final listings = AppScope.of(context).listings;
+    _suggestTimer = Timer(const Duration(milliseconds: 300), () async {
+      final found = await listings.suggest(text);
+      if (!mounted || round != _suggestRound) return;
+      setState(() => _suggestions = found);
+    });
+  }
+
+  void _choose(SearchSuggestion suggestion) {
+    _query.text = suggestion.label.split(',').first.trim();
+    _load();
+  }
+
+  Future<void> _loadMore() async {
+    final filters = _filters;
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
+    try {
+      final next = await AppScope.of(context).listings.page(filters, _page + 1);
+      if (!mounted) return;
+      setState(() {
+        _page = next.page;
+        _more.addAll(next.listings);
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
+        _moreFailed = true;
+      });
+    }
   }
 
   @override
@@ -68,13 +127,23 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _suggestTimer?.cancel();
     _query.dispose();
     super.dispose();
   }
 
-  void _load() => setState(() {
-    _results = AppScope.of(context).listings.search(_filters);
-  });
+  void _load() {
+    _suggestTimer?.cancel();
+    _suggestRound++;
+    setState(() {
+      _suggestions = const [];
+      _more.clear();
+      _page = 1;
+      _loadingMore = false;
+      _moreFailed = false;
+      _results = AppScope.of(context).listings.page(_filters);
+    });
+  }
 
   void _clear() {
     _query.clear();
@@ -89,12 +158,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final text = Theme.of(context).textTheme;
     final tiles = AppScope.of(context).mapTiles;
     final showMap = _map && tiles != null;
-    // The bundled listings have no short stays; the map searches the API,
-    // which does.
-    final categories = [
-      for (final c in ListingCategory.values)
-        if (showMap || c != ListingCategory.shortStay) c,
-    ];
+    const categories = ListingCategory.values;
     return Scaffold(
       appBar: AppBar(
         title: Text(_deal == DealType.rent ? rentalsLabel : 'Search'),
@@ -117,8 +181,48 @@ class _SearchScreenState extends State<SearchScreen> {
                 Space.x4,
                 Space.x2,
               ),
-              child: BrandSearchField(controller: _query, onSubmitted: _load),
+              child: BrandSearchField(
+                controller: _query,
+                onSubmitted: _load,
+                onChanged: _typed,
+              ),
             ),
+            if (_suggestions.isNotEmpty)
+              Semantics(
+                container: true,
+                label: 'Suggestions',
+                child: SingleChildScrollView(
+                  key: const Key('search-suggestions'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.x4,
+                    0,
+                    Space.x4,
+                    Space.x2,
+                  ),
+                  child: Row(
+                    children: [
+                      for (final s in _suggestions.take(6))
+                        Padding(
+                          padding: const EdgeInsets.only(right: Space.x2),
+                          child: ActionChip(
+                            key: Key('suggestion-${s.type}-${s.value}'),
+                            avatar: Icon(
+                              s.type == 'city' ||
+                                      s.type == 'suburb' ||
+                                      s.type == 'region'
+                                  ? Icons.place_outlined
+                                  : Icons.search,
+                              size: 18,
+                            ),
+                            label: Text(s.label),
+                            onPressed: () => _choose(s),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: Space.x4),
@@ -176,13 +280,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ],
                   selected: {_map},
-                  onSelectionChanged: (v) => setState(() {
-                    _map = v.first;
-                    if (!_map && _category == ListingCategory.shortStay) {
-                      _category = null;
-                      _load();
-                    }
-                  }),
+                  onSelectionChanged: (v) => setState(() => _map = v.first),
                 ),
               ),
             const SizedBox(height: Space.x2),
@@ -193,10 +291,12 @@ class _SearchScreenState extends State<SearchScreen> {
               )
             else
               Expanded(
-                child: AsyncView<List<Listing>>(
+                child: AsyncView<ListingPage>(
                   future: _results!,
                   onRetry: _load,
-                  builder: (context, listings) {
+                  builder: (context, first) {
+                    final listings = [...first.listings, ..._more];
+                    final more = _page < first.totalPages;
                     if (listings.isEmpty) {
                       return MessageView(
                         icon: Icons.search_off,
@@ -210,7 +310,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     }
                     return ListView.separated(
                       padding: const EdgeInsets.all(Space.x4),
-                      itemCount: listings.length + 1,
+                      itemCount: listings.length + 1 + (more ? 1 : 0),
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: Space.x4),
                       itemBuilder: (context, index) {
@@ -218,11 +318,41 @@ class _SearchScreenState extends State<SearchScreen> {
                           return Semantics(
                             liveRegion: true,
                             child: Text(
-                              listings.length == 1
+                              first.total == 1
                                   ? '1 property found'
-                                  : '${listings.length} properties found',
+                                  : '${first.total} properties found',
                               style: text.bodyMedium,
                             ),
+                          );
+                        }
+                        if (index > listings.length) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_moreFailed)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: Space.x2,
+                                  ),
+                                  child: Text(
+                                    'We could not load more. Check your connection and try again.',
+                                    style: text.bodyMedium?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                  ),
+                                ),
+                              OutlinedButton(
+                                key: const Key('search-more'),
+                                onPressed: _loadingMore ? null : _loadMore,
+                                child: Text(
+                                  _loadingMore
+                                      ? 'Loading…'
+                                      : 'Show more (${listings.length} of ${first.total})',
+                                ),
+                              ),
+                            ],
                           );
                         }
                         final listing = listings[index - 1];

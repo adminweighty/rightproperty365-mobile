@@ -288,7 +288,7 @@ class _ProfileReviewsSectionState extends State<ProfileReviewsSection> {
       future: _loading,
       builder: (context, snapshot) {
         final data = snapshot.data;
-        // A profile the API does not have (sample data) shows no section.
+        // A profile the reviews API does not know shows no section.
         if (snapshot.hasError) return const SizedBox.shrink();
         return ListenableBuilder(
           listenable: services.auth,

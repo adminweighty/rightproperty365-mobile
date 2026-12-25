@@ -361,8 +361,14 @@ class _DevelopmentPage extends StatelessWidget {
     final detail = d.detail!;
     final text = Theme.of(context).textTheme;
     final c = context.colors;
-    final directory = AppScope.of(context).directory;
-    final profile = directory.find(DirectoryKind.developers, d.developer.slug);
+    // The developer's directory page, when the development names one.
+    final profile = d.developer.slug.isEmpty
+        ? null
+        : ProfileRef(
+            kind: DirectoryKind.developers,
+            slug: d.developer.slug,
+            name: d.developer.name,
+          );
     void enquire([UnitType? unit]) => context.push(
       Routes.developmentEnquiry(d.market, d.slug, unitTypeId: unit?.id),
     );
@@ -427,7 +433,7 @@ class _DevelopmentPage extends StatelessWidget {
                           key: const Key('development-developer'),
                           style: TextButton.styleFrom(padding: EdgeInsets.zero),
                           onPressed: () =>
-                              context.push(Routes.profile(profile)),
+                              context.push(Routes.profileRef(profile)),
                           icon: const Icon(Icons.business_outlined),
                           label: Text(
                             'By ${d.developer.name}'

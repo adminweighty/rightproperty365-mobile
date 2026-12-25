@@ -14,9 +14,9 @@ import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
 import '../../enquiries/presentation/enquiry_form.dart';
-import '../../listings/data/listing.dart';
 import '../../listings/presentation/widgets/listing_card.dart';
 import '../data/business_enquiry_repository.dart';
+import '../data/directory_repository.dart';
 import '../../analytics/analytics_tracker.dart';
 import '../data/profile.dart';
 import 'reviews_widgets.dart';
@@ -41,31 +41,61 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  Future<List<Listing>>? _listings;
+  Future<ProfileDetail?>? _detail;
+
+  Future<ProfileDetail?> _load() {
+    final kind = widget.kind;
+    return kind == null
+        ? Future.value()
+        : AppScope.of(context).directory.find(kind, widget.slug);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _listings ??= AppScope.of(context).listings.search();
+    _detail ??= _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileScreen old) {
+    super.didUpdateWidget(old);
+    if (old.kind != widget.kind || old.slug != widget.slug) _detail = _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final directory = AppScope.of(context).directory;
-    final kind = widget.kind;
-    final profile = kind == null ? null : directory.find(kind, widget.slug);
-    if (profile == null) {
-      return Scaffold(appBar: AppBar(), body: _notFound);
-    }
+    final singular = directoryTitles[widget.kind?.slug]?.singular;
+    return FutureBuilder<ProfileDetail?>(
+      future: _detail,
+      builder: (context, snapshot) {
+        final detail = snapshot.data;
+        if (detail != null) return _page(context, detail);
+        return Scaffold(
+          appBar: AppBar(title: singular == null ? null : Text(singular)),
+          body: AsyncView<ProfileDetail?>(
+            future: _detail!,
+            onRetry: () => setState(() {
+              _detail = _load();
+            }),
+            builder: (_, _) => _notFound,
+          ),
+        );
+      },
+    );
+  }
 
+  Widget _page(BuildContext context, ProfileDetail detail) {
+    final profile = detail.profile;
     final c = context.colors;
     final text = Theme.of(context).textTheme;
-    final info = directory.info(profile.kind);
-    final agents = directory.agentsOfAgency(profile);
-    final agency = directory.agencyOfAgent(profile);
+    final agents = detail.agents;
+    final agency = profile.agency;
+    final listings = detail.listings;
 
     return Scaffold(
-      appBar: AppBar(title: Text(info.singular)),
+      appBar: AppBar(
+        title: Text(directoryTitles[profile.kind.slug]?.singular ?? 'Profile'),
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -125,7 +155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => context.push(Routes.profile(agency)),
+                onPressed: () => context.push(Routes.profileRef(agency)),
                 icon: const Icon(Icons.business_outlined),
                 label: Text('${Terms.estateAgent} at ${agency.name}'),
               ),
@@ -187,45 +217,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
             for (final agent in agents)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.x3),
-                child: ProfileCard(
-                  profile: agent,
-                  onTap: () => context.push(Routes.profile(agent)),
+                child: BrandCard(
+                  key: Key('profile-agent-${agent.slug}'),
+                  onTap: () => context.push(Routes.profileRef(agent)),
+                  semanticLabel: [
+                    agent.name,
+                    if (agent.verified) 'Verified',
+                    'View profile',
+                  ].join(', '),
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.x4),
+                    child: Row(
+                      children: [
+                        ProfileAvatar.named(
+                          name: agent.name,
+                          logoUrl: agent.logoUrl,
+                          size: 44,
+                        ),
+                        const SizedBox(width: Space.x3),
+                        Expanded(
+                          child: Text(agent.name, style: text.titleMedium),
+                        ),
+                        if (agent.verified) const VerifiedBadge(),
+                        Icon(Icons.chevron_right, color: c.subtle),
+                      ],
+                    ),
+                  ),
                 ),
               ),
           ],
-          FutureBuilder<List<Listing>>(
-            future: _listings,
-            builder: (context, snapshot) {
-              final listings = directory.listingsFor(
-                profile,
-                snapshot.data ?? const [],
-              );
-              if (listings.isEmpty) return const SizedBox.shrink();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: Space.x3),
-                  const SectionHeading('Properties'),
-                  const SizedBox(height: Space.x3),
-                  for (final listing in listings)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.x4),
-                      child: ListingCard(
-                        listing: listing,
-                        heroScope: 'profile-${profile.slug}',
-                        placement: AnalyticsPlacement.rail,
-                        onTap: () => context.push(
-                          Routes.listing(
-                            listing.slug,
-                            heroScope: 'profile-${profile.slug}',
-                          ),
-                        ),
-                      ),
+          if (listings.isNotEmpty) ...[
+            const SizedBox(height: Space.x3),
+            const SectionHeading('Properties'),
+            const SizedBox(height: Space.x3),
+            for (final listing in listings)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.x4),
+                child: ListingCard(
+                  listing: listing,
+                  heroScope: 'profile-${profile.slug}',
+                  placement: AnalyticsPlacement.rail,
+                  onTap: () => context.push(
+                    Routes.listing(
+                      listing.slug,
+                      heroScope: 'profile-${profile.slug}',
                     ),
-                ],
-              );
-            },
-          ),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -233,7 +273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 /// The enquiry form for a profile. Posts to POST /v1/business-enquiries.
-class ProfileEnquiryScreen extends StatelessWidget {
+class ProfileEnquiryScreen extends StatefulWidget {
   const ProfileEnquiryScreen({
     super.key,
     required this.kind,
@@ -244,47 +284,78 @@ class ProfileEnquiryScreen extends StatelessWidget {
   final String slug;
 
   @override
+  State<ProfileEnquiryScreen> createState() => _ProfileEnquiryScreenState();
+}
+
+class _ProfileEnquiryScreenState extends State<ProfileEnquiryScreen> {
+  Future<ProfileDetail?>? _detail;
+
+  Future<ProfileDetail?> _load() {
+    final kind = widget.kind;
+    return kind == null
+        ? Future.value()
+        : AppScope.of(context).directory.find(kind, widget.slug);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _detail ??= _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileEnquiryScreen old) {
+    super.didUpdateWidget(old);
+    if (old.kind != widget.kind || old.slug != widget.slug) _detail = _load();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
-    final kind = this.kind;
-    final profile = kind == null ? null : services.directory.find(kind, slug);
     return Scaffold(
       appBar: AppBar(title: const Text('Send an enquiry')),
-      body: profile == null
-          ? _notFound
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(Space.x4),
-              child: EnquiryForm(
-                title: profile.name,
-                subtitle: '${profile.role} · ${profile.city}',
-                recipientName: profile.name,
-                defaultMessage:
-                    'Hello, I would like to ask about your services.',
-                services: profile.services,
-                submitLabel: 'Send enquiry',
-                onSubmit: (input) async {
-                  final receipt = await services.businessEnquiries.submit(
-                    BusinessEnquiryDraft(
-                      recipient: profile,
-                      service: input.service,
-                      message: input.message,
-                      contactMethod: input.contactMethod,
-                      contact: input.contact,
-                      consentAccepted: input.consentAccepted,
-                      privacyVersion: AppConfig.privacyNoticeVersion,
-                    ),
-                  );
-                  // Kept on this phone so the reference can be found again.
-                  await services.activity.recordRequest(
-                    receipt: receipt,
-                    title: input.service ?? 'Enquiry',
-                    recipient: profile.name,
-                    route: Routes.profile(profile),
-                  );
-                  return receipt;
-                },
-              ),
-            ),
+      body: AsyncView<ProfileDetail?>(
+        future: _detail!,
+        onRetry: () => setState(() {
+          _detail = _load();
+        }),
+        builder: (context, detail) => _form(services, detail?.profile),
+      ),
     );
   }
+
+  Widget _form(AppServices services, Profile? profile) => profile == null
+      ? _notFound
+      : SingleChildScrollView(
+          padding: const EdgeInsets.all(Space.x4),
+          child: EnquiryForm(
+            title: profile.name,
+            subtitle: '${profile.role} · ${profile.city}',
+            recipientName: profile.name,
+            defaultMessage: 'Hello, I would like to ask about your services.',
+            services: profile.services,
+            submitLabel: 'Send enquiry',
+            onSubmit: (input) async {
+              final receipt = await services.businessEnquiries.submit(
+                BusinessEnquiryDraft(
+                  recipient: profile,
+                  service: input.service,
+                  message: input.message,
+                  contactMethod: input.contactMethod,
+                  contact: input.contact,
+                  consentAccepted: input.consentAccepted,
+                  privacyVersion: AppConfig.privacyNoticeVersion,
+                ),
+              );
+              // Kept on this phone so the reference can be found again.
+              await services.activity.recordRequest(
+                receipt: receipt,
+                title: input.service ?? 'Enquiry',
+                recipient: profile.name,
+                route: Routes.profile(profile),
+              );
+              return receipt;
+            },
+          ),
+        );
 }

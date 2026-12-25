@@ -157,7 +157,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final agencies = sampleDirectory().ofKind(DirectoryKind.agencies);
+      final agencies = sampleDirectory().profilesOf(DirectoryKind.agencies);
       expect(
         find.text('Sponsored'),
         findsNWidgets(agencies.where((a) => a.sponsored).length),

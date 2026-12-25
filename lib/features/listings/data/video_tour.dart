@@ -40,7 +40,7 @@ class VideoTour {
 }
 
 /// The parts of the public listing (`GET /v1/listings/{slug}`) that the
-/// bundled sample listings do not carry: the video tour and the location.
+/// listing cards do not carry: the video tour and the location.
 /// Both come from one request per listing.
 abstract interface class ListingDetailsRepository {
   /// The listing's video tour, or null when it has none, is no longer

@@ -245,6 +245,8 @@ abstract final class Routes {
   static String directoryKind(DirectoryKind kind) => '/profiles/${kind.slug}';
   static String profile(Profile profile) =>
       '/profiles/${profile.kind.slug}/${profile.slug}';
+  static String profileRef(ProfileRef profile) =>
+      '/profiles/${profile.kind.slug}/${profile.slug}';
   static String profileEnquiry(Profile profile) =>
       '/profiles/${profile.kind.slug}/${profile.slug}/enquire';
 }

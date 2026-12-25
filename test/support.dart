@@ -1,5 +1,6 @@
+export 'sample_data.dart';
+
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -9,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rightproperty365/app/app_scope.dart';
+
 import 'package:rightproperty365/app/theme/app_theme.dart';
 import 'package:rightproperty365/core/api/api_client.dart';
 import 'package:rightproperty365/core/terminology.dart';
@@ -59,7 +61,6 @@ import 'package:rightproperty365/features/directory/data/business_enquiry_reposi
 import 'package:rightproperty365/features/directory/data/directory_repository.dart';
 import 'package:rightproperty365/features/enquiries/data/enquiry.dart';
 import 'package:rightproperty365/features/leases/lease_repository.dart';
-import 'package:rightproperty365/features/listings/data/listing_repository.dart';
 import 'package:rightproperty365/features/signing/pdf_pages.dart';
 import 'package:rightproperty365/features/signing/signing_repository.dart';
 import 'package:rightproperty365/features/team/team_repository.dart';
@@ -67,18 +68,11 @@ import 'package:rightproperty365/features/admin/admin_auth.dart';
 import 'package:rightproperty365/features/admin/admin_data.dart';
 import 'package:rightproperty365/features/portal/portal_data.dart';
 import 'package:rightproperty365/features/workspace/workspace.dart';
+
+import 'sample_data.dart';
+
 import 'package:rightproperty365/features/property_requests/data/property_request.dart';
 import 'package:rightproperty365/features/property_requests/data/property_request_repository.dart';
-
-/// The bundled sample data, read straight from the asset files.
-SampleListingRepository sampleListings() => SampleListingRepository.fromJson(
-  File('assets/data/listings.json').readAsStringSync(),
-);
-
-SampleDirectoryRepository sampleDirectory() =>
-    SampleDirectoryRepository.fromJson(
-      File('assets/data/directory.json').readAsStringSync(),
-    );
 
 http.Response jsonResponse(int status, Object body) => http.Response(
   jsonEncode(body),
@@ -342,7 +336,9 @@ class FakePdfRenderer implements PdfRenderer {
 
 /// Services wired with fakes for widget tests.
 class TestServices {
-  TestServices({MemoryTokenStore? tokens, this.mapTiles})
+  /// [live]: listings and the directory are the app's real repositories on
+  /// the fake API ([workHandler]); otherwise the sample fixtures.
+  TestServices({MemoryTokenStore? tokens, this.mapTiles, bool live = false})
     : tokens = tokens ?? MemoryTokenStore(),
       api = ApiClient(baseUrl: 'http://api.test') {
     auth = AuthController(
@@ -413,8 +409,12 @@ class TestServices {
         opened.add(url);
         return canOpenLinks;
       },
-      listings: SampleThenApiListingRepository(listings, listingSearch),
-      directory: sampleDirectory(),
+      listings: live
+          ? ApiListingRepository(workApi, listingSearch)
+          : SampleThenApiListingRepository(listings, listingSearch),
+      directory: live
+          ? ApiDirectoryRepository(workApi, apiBase: 'http://api.test')
+          : sampleDirectory(),
       propertyRequests: propertyRequests,
       businessEnquiries: businessEnquiries,
       auth: auth,

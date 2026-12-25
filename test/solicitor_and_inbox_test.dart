@@ -6,7 +6,6 @@ import 'package:rightproperty365/core/terminology.dart';
 import 'package:rightproperty365/features/auth/data/auth_models.dart';
 import 'package:rightproperty365/features/auth/data/auth_repository.dart';
 import 'package:rightproperty365/features/auth/presentation/auth_screens.dart';
-import 'package:rightproperty365/features/directory/data/directory_repository.dart';
 import 'package:rightproperty365/features/directory/data/profile.dart';
 import 'package:rightproperty365/features/directory/presentation/directory_screens.dart';
 import 'package:rightproperty365/features/inbox/inbox_repository.dart';
@@ -173,9 +172,9 @@ void main() {
   group('Solicitors directory', () {
     test('always exists, and lists solicitors when the data has them', () {
       final empty = sampleDirectory();
-      expect(empty.directories.last.kind, DirectoryKind.solicitors);
+      expect(empty.infos.last.kind, DirectoryKind.solicitors);
       expect(empty.info(DirectoryKind.solicitors).title, 'Solicitors');
-      expect(empty.ofKind(DirectoryKind.solicitors), isEmpty);
+      expect(empty.profilesOf(DirectoryKind.solicitors), isEmpty);
 
       final withOne = SampleDirectoryRepository.fromJson('''
         {"kinds": [{"kind": "solicitors", "title": "x", "singular": "x", "description": "Law firms."},
@@ -188,12 +187,10 @@ void main() {
            {"slug": "x", "kind": "a-future-kind", "name": "x", "role": "", "tagline": "",
             "about": "", "city": "", "areas": [], "services": [], "verified": false}
          ]}''');
-      expect(withOne.directories.map((d) => d.kind), [
-        DirectoryKind.solicitors,
-      ]);
+      expect(withOne.infos.map((d) => d.kind), [DirectoryKind.solicitors]);
       expect(withOne.info(DirectoryKind.solicitors).singular, 'Solicitor');
       expect(
-        withOne.ofKind(DirectoryKind.solicitors).single.name,
+        withOne.profilesOf(DirectoryKind.solicitors).single.name,
         'Sample Solicitors',
       );
     });

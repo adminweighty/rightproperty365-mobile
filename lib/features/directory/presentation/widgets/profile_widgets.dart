@@ -6,34 +6,62 @@ import '../../../../core/widgets/badge.dart';
 import '../../../../core/widgets/brand.dart';
 import '../../data/profile.dart';
 
-/// Initials on the brand gradient. Profiles have no photo yet.
+/// A profile's logo, or its initials on the brand gradient when it has
+/// none (and while the logo loads, or when it cannot be loaded).
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar(this.profile, {super.key, this.size = 48});
+  ProfileAvatar(Profile profile, {super.key, this.size = 48})
+    : name = profile.name,
+      logoUrl = profile.logoUrl;
 
-  final Profile profile;
+  const ProfileAvatar.named({
+    super.key,
+    required this.name,
+    this.logoUrl,
+    this.size = 48,
+  });
+
+  final String name;
+  final String? logoUrl;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          gradient: brandGradient(c),
-          borderRadius: BorderRadius.circular(Radii.md),
-        ),
-        child: Text(
-          profile.initials,
-          style: TextStyle(
-            color: c.onBrand,
-            fontWeight: FontWeight.w700,
-            fontSize: size * 0.36,
-          ),
+    final initials = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: brandGradient(c),
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Text(
+        initialsOf(name),
+        style: TextStyle(
+          color: c.onBrand,
+          fontWeight: FontWeight.w700,
+          fontSize: size * 0.36,
         ),
       ),
+    );
+    final logo = logoUrl;
+    return ExcludeSemantics(
+      child: logo == null
+          ? initials
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.md),
+              child: Image.network(
+                logo,
+                key: const Key('profile-logo'),
+                width: size,
+                height: size,
+                cacheWidth: (size * 3).round(),
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : initials,
+                errorBuilder: (_, _, _) => initials,
+              ),
+            ),
     );
   }
 }

@@ -43,7 +43,7 @@ PropertyRequestDraft request({String message = 'Hello'}) =>
 
 BusinessEnquiryDraft enquiry({String message = 'Hello', String? service}) =>
     BusinessEnquiryDraft(
-      recipient: sampleDirectory().find(
+      recipient: sampleDirectory().profile(
         DirectoryKind.serviceProviders,
         'sample-plumbers',
       )!,

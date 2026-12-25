@@ -90,7 +90,6 @@ class _Detail extends StatelessWidget {
     final c = context.colors;
     final text = Theme.of(context).textTheme;
     final isAgency = listing.advertiser.kind == AdvertiserKind.agency;
-    final profiles = AppScope.of(context).directory.profilesFor(listing);
     // Sold or let recently: shown as such, with no way to contact or apply.
     final closed = switch (listing.closedState) {
       'SOLD' => 'Sold',
@@ -255,7 +254,7 @@ class _Detail extends StatelessWidget {
                   name: listing.listedBy,
                   detail: listing.contactTitle,
                   verified: !isAgency && listing.advertiser.verified,
-                  profile: profiles.agent,
+                  profile: listing.agentProfile,
                 ),
                 if (isAgency) ...[
                   const SizedBox(height: Space.x3),
@@ -263,7 +262,7 @@ class _Detail extends StatelessWidget {
                     name: listing.advertiser.name,
                     detail: Terms.agency,
                     verified: listing.advertiser.verified,
-                    profile: profiles.agency,
+                    profile: listing.agencyProfile,
                   ),
                 ],
                 const SizedBox(height: Space.x4),
@@ -304,7 +303,7 @@ class _ListedBy extends StatelessWidget {
   final String name;
   final String detail;
   final bool verified;
-  final Profile? profile;
+  final ProfileRef? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -314,14 +313,18 @@ class _ListedBy extends StatelessWidget {
     return BrandCard(
       onTap: profile == null
           ? null
-          : () => context.push(Routes.profile(profile)),
+          : () => context.push(Routes.profileRef(profile)),
       semanticLabel: profile == null ? null : '$name, $detail. View profile',
       child: Padding(
         padding: const EdgeInsets.all(Space.x4),
         child: Row(
           children: [
             if (profile != null) ...[
-              ProfileAvatar(profile, size: 44),
+              ProfileAvatar.named(
+                name: profile.name,
+                logoUrl: profile.logoUrl,
+                size: 44,
+              ),
               const SizedBox(width: Space.x3),
             ],
             Expanded(

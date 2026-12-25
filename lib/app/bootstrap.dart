@@ -64,7 +64,6 @@ import '../features/admin/admin_auth.dart';
 import '../features/admin/admin_data.dart';
 import '../features/portal/portal_data.dart';
 import '../features/workspace/workspace.dart';
-import '../features/listings/data/listing_repository.dart';
 import '../features/property_requests/data/property_request_repository.dart';
 import 'app_scope.dart';
 
@@ -72,10 +71,9 @@ import 'app_scope.dart';
 // ignore: unused_element
 AppLifecycleListener? _lifecycle;
 
-/// Builds the production services: sample listings and directory from bundled
-/// JSON, and the Go API for enquiries and identity.
-Future<AppServices> bootstrap({AssetBundle? bundle}) async {
-  final assets = bundle ?? rootBundle;
+/// Builds the production services. Everything shown comes from the Go API;
+/// offline, the API client answers with this phone's last copy.
+Future<AppServices> bootstrap() async {
   final connectivity = Connectivity();
   final responseCache = PreferencesResponseCache(
     await SharedPreferences.getInstance(),
@@ -132,14 +130,7 @@ Future<AppServices> bootstrap({AssetBundle? bundle}) async {
     onHide: analytics.flush,
   );
   final listingSearch = ApiListingSearch(api, apiBase: AppConfig.apiBaseUrl);
-  // Browsing stays on the bundled sample; a listing it does not have (one
-  // opened from the map) comes from the API.
-  final listings = SampleThenApiListingRepository(
-    SampleListingRepository.fromJson(
-      await assets.loadString('assets/data/listings.json'),
-    ),
-    listingSearch,
-  );
+  final listings = ApiListingRepository(api, listingSearch);
 
   final services = AppServices(
     push: push,
@@ -187,9 +178,7 @@ Future<AppServices> bootstrap({AssetBundle? bundle}) async {
       connectivity: connectivity,
     ),
     listings: listings,
-    directory: SampleDirectoryRepository.fromJson(
-      await assets.loadString('assets/data/directory.json'),
-    ),
+    directory: ApiDirectoryRepository(api, apiBase: AppConfig.apiBaseUrl),
     propertyRequests: ApiPropertyRequestRepository(api),
     businessEnquiries: ApiBusinessEnquiryRepository(api),
     auth: auth,
