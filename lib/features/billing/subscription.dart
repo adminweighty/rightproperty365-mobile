@@ -288,20 +288,6 @@ class MySubscriptionsRepository {
     }
   }
 
-  /// Asks for the next period's invoice (from 30 days before the end).
-  /// Nothing is paid: the invoice is settled as the payment note says.
-  Future<MySubscription?> renew(String subscriptionId) async {
-    try {
-      final body = (await _api.postJson(
-        '${_one(subscriptionId)}/renew',
-        const {},
-      )).body;
-      return MySubscription.fromJson(body['subscription']);
-    } on ApiFailure catch (failure) {
-      throw _explained(failure);
-    }
-  }
-
   static ApiFailure _explained(ApiFailure failure) {
     if (failure.isNetwork) return failure;
     final message = switch (failure.code) {

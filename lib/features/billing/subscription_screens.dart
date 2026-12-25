@@ -16,7 +16,7 @@ import 'subscription.dart';
 
 /// Said wherever the app stops and the website takes over.
 const paymentOnWebsiteNote =
-    'Payment is on the website. Choosing a plan and paying open '
+    'Payment is on the website. Choosing a plan, renewing and paying open '
     'rightproperty365.com in your browser; nothing is paid in the app.';
 
 /// Where plans are chosen and paid on the website.
@@ -111,38 +111,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       s.id,
       () => _repo.cancel(s.id),
       'The request was withdrawn. Nothing is owed for it.',
-    );
-  }
-
-  Future<void> _renew(Subscription s) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Ask for a renewal invoice?'),
-        content: Text(
-          'We will raise an invoice for another period of ${s.planName} '
-          '(${periodLabelOf(s.period)}). The new period starts once the '
-          'payment is recorded. $paymentOnWebsiteNote',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Not now'),
-          ),
-          FilledButton(
-            key: const Key('subscription-renew-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Ask for the invoice'),
-          ),
-        ],
-      ),
-    );
-    if (sure != true || !mounted) return;
-    await _act(
-      s.id,
-      () => _repo.renew(s.id),
-      'Your renewal invoice has been raised. It is listed below as '
-      'waiting for payment.',
     );
   }
 
@@ -311,14 +279,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ],
           actions: [
             if (s.canRenew)
+              // Renewing raises an invoice to pay: that is the website's.
               FilledButton.tonal(
                 key: Key('subscription-renew-${current.subscription.id}'),
-                onPressed: _busy == null
-                    ? () => _renew(current.subscription)
-                    : null,
-                child: Text(
-                  _busy == current.subscription.id ? 'Working…' : 'Renew',
-                ),
+                onPressed: () => _openWebsite(context, subscriptionOnWebsite()),
+                child: const Text('Renew on the website'),
               ),
           ],
         ),

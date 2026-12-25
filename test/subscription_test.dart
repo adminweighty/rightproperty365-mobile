@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rightproperty365/app/router.dart';
-import 'package:rightproperty365/core/api/api_client.dart';
 import 'package:rightproperty365/features/billing/subscription.dart';
 import 'package:rightproperty365/features/billing/subscription_screens.dart';
 import 'package:rightproperty365/features/notifications/notification_links.dart';
@@ -185,23 +184,29 @@ void main() {
       await repo.cancel('s2');
       expect(requests.last.method, 'POST');
       expect(requests.last.url.path, '/v1/me/subscriptions/s2/cancel');
-      await expectLater(
-        repo.renew('s1'),
-        throwsA(
-          isA<ApiFailure>().having(
-            (f) => f.message,
-            'message',
-            contains('too early to renew'),
-          ),
-        ),
-      );
     });
 
     test('the app has no call that asks for a plan or starts a payment', () {
-      // FR-041: view, cancel and renew only. Guard against a later slip.
+      // The user's decision: there is no paying in the app. It shows and
+      // cancels; anything that takes money opens the website. Guard
+      // against a later slip, across the whole customer app.
       final source = File('lib/features/billing/subscription.dart')
           .readAsStringSync();
       expect(source, isNot(contains('/checkout')));
+      expect(source, isNot(contains('/renew')));
+      for (final file
+          in Directory('lib')
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart'))
+              .where(
+                (f) => !f.path.replaceAll('\\', '/').contains('/admin/'),
+              )) {
+        final code = file.readAsStringSync();
+        for (final banned in ["'pay_url'", '/checkout', '/pay\'']) {
+          expect(code, isNot(contains(banned)), reason: file.path);
+        }
+      }
       expect(source, isNot(contains("postJson('/v1/me/subscriptions'")));
       expect(
         File('pubspec.yaml').readAsStringSync(),
@@ -337,28 +342,17 @@ void main() {
       expect(find.text('No plan yet, and none asked for.'), findsOneWidget);
     });
 
-    testWidgets('renews when renewal is open, and explains a refusal', (
+    testWidgets('renewing opens the website: nothing is asked for here', (
       tester,
     ) async {
       final test = TestServices();
-      var refuse = true;
-      var renewed = false;
       serve(test, {
         'GET /v1/me/subscriptions': (_) => {
           'subscribers': [
-            subscriber(
-              current: sub('s1', payment: paid),
-              canRenew: !renewed,
-              pending: renewed ? sub('s9', status: 'PENDING_PAYMENT') : null,
-            ),
+            subscriber(current: sub('s1', payment: paid), canRenew: true),
           ],
         },
         'GET /v1/me/package': (_) => failure(403, 'FORBIDDEN'),
-        'POST /v1/me/subscriptions/s1/renew': (_) {
-          if (refuse) return failure(409, 'SUBSCRIPTION_PENDING_EXISTS');
-          renewed = true;
-          return {'subscription': sub('s9', status: 'PENDING_PAYMENT')};
-        },
       });
       await pumpInApp(
         tester,
@@ -367,34 +361,13 @@ void main() {
         size: const Size(390, 3200),
       );
       await settle(tester);
-      Future<void> renew() async {
-        await tester.tap(find.byKey(const Key('subscription-renew-s1')));
-        await settle(tester);
-        // The dialog says where payment happens.
-        expect(find.textContaining('Payment is on the website'), findsWidgets);
-        await tester.tap(find.byKey(const Key('subscription-renew-confirm')));
-        await settle(tester);
-      }
-
-      await renew();
-      expect(
-        find.textContaining('already a request waiting for payment'),
-        findsOneWidget,
-      );
-      refuse = false;
-      await renew();
-      expect(
-        find.textContaining('Your renewal invoice has been raised'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('subscription-pending-s9')), findsOneWidget);
-      expect(find.byKey(const Key('subscription-renew-s1')), findsNothing);
-      final body = sent(
-        test,
-        'POST',
-        '/v1/me/subscriptions/s1/renew',
-      ).last.body;
-      expect(body, '{}');
+      expect(find.text('Renew on the website'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('subscription-renew-s1')));
+      await settle(tester);
+      expect(test.opened.single.path, '/account/subscription');
+      expect(find.byType(AlertDialog), findsNothing);
+      // The app never raises an invoice or starts a payment.
+      expect(test.workRequests.where((r) => r.method != 'GET'), isEmpty);
     });
 
     testWidgets('says so with no subscription, and fits at 200% text', (
