@@ -385,16 +385,62 @@ class CountVisitsSwitch extends StatefulWidget {
 }
 
 class _CountVisitsSwitchState extends State<CountVisitsSwitch> {
+  String? _syncedFor;
+
+  /// The account's choice (API 0.80.0) wins over the phone's. A choice
+  /// made on the phone while signed out is stored on an account that has
+  /// none.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final services = AppScope.of(context);
+    final user = services.auth.user;
+    if (user == null || services.auth.isAdmin || _syncedFor == user.id) return;
+    _syncedFor = user.id;
+    final analytics = services.analytics;
+    switch (user.analyticsChoice) {
+      case final String choice:
+        if (analytics.optedOut != (choice == 'REFUSED')) {
+          analytics.setOptedOut(choice == 'REFUSED').then((_) {
+            if (mounted) setState(() {});
+          });
+        }
+      case null when analytics.choseOnDevice:
+        _save(services, analytics.optedOut).ignore();
+    }
+  }
+
+  Future<void> _save(AppServices services, bool refused) =>
+      services.api.putJson('/v1/me/analytics-choice', {
+        'choice': refused ? 'REFUSED' : 'ALLOWED',
+      });
+
   @override
   Widget build(BuildContext context) {
-    final analytics = AppScope.of(context).analytics;
+    final services = AppScope.of(context);
+    final analytics = services.analytics;
     return SwitchListTile(
       key: const Key('count-visits'),
       contentPadding: EdgeInsets.zero,
       value: !analytics.optedOut,
       onChanged: (on) async {
+        final messenger = ScaffoldMessenger.of(context);
         await analytics.setOptedOut(!on);
         if (mounted) setState(() {});
+        // Kept on the account too, so the website follows it.
+        if (!services.auth.signedIn || services.auth.isAdmin) return;
+        try {
+          await _save(services, !on);
+        } on ApiFailure {
+          messenger.showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Saved on this phone. We could not save it to your account: '
+                'try again later.',
+              ),
+            ),
+          );
+        }
       },
       title: const Text('Count my visits anonymously'),
       subtitle: const Text(

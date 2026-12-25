@@ -535,8 +535,10 @@ void main() {
       for (final heading in ['REVIEWS', 'ACCOUNTS', 'BILLING', 'SETUP']) {
         expect(find.text(heading), findsOneWidget);
       }
-      // Every page opens in the app, with no website mark.
-      expect(find.byIcon(Icons.open_in_new), findsNothing);
+      // Every page opens in the app but the three the app does not have
+      // (organisations, deletion requests, unanswered requests): those
+      // carry the website mark.
+      expect(find.byIcon(Icons.open_in_new), findsNWidgets(3));
       final users = find.byKey(const Key('admin-nav-users'));
       await tester.ensureVisible(users);
       await tester.tap(users);

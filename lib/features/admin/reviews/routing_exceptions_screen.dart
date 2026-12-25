@@ -270,8 +270,14 @@ class _AdminRoutingExceptionsScreenState
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               r.open
-                  ? const ToneBadge('Still open', tone: Tone.warning)
-                  : const ToneBadge('Dealt with', tone: Tone.success),
+                  ? ToneBadge(
+                      r.statusLabel ?? 'Unable to route',
+                      tone: Tone.warning,
+                    )
+                  : ToneBadge(
+                      r.statusLabel ?? 'Dealt with',
+                      tone: Tone.success,
+                    ),
               ToneBadge(titleCaseCode(r.requestType), tone: Tone.info),
               Text(
                 r.reference,

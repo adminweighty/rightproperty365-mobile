@@ -237,8 +237,18 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('thread-send')));
       await settle(tester);
-      // The answer is the updated request: no second fetch.
-      expect(test.workRequests.where((r) => r.method == 'GET').length, 1);
+      // The answer is the updated request: no second fetch of it (the
+      // other read is its viewing time, API 0.77.0).
+      expect(
+        test.workRequests
+            .where(
+              (r) =>
+                  r.method == 'GET' &&
+                  r.url.path == '/v1/agent/property-requests/req-9',
+            )
+            .length,
+        1,
+      );
       final post = test.workRequests.lastWhere((r) => r.method == 'POST');
       expect(post.url.path, '/v1/agent/property-requests/req-9/messages');
       expect(bodyOf(post), {'body': 'Yes, Saturday at 10 works.'});

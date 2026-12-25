@@ -134,6 +134,7 @@ class AvailabilitySettings {
     this.leadTimeHours = 24,
     this.horizonDays = 30,
     this.maxPerDay = 0,
+    this.slotCapacity = 1,
   });
 
   factory AvailabilitySettings.fromJson(Map<String, dynamic> json) =>
@@ -163,6 +164,7 @@ class AvailabilitySettings {
         leadTimeHours: (json['lead_time_hours'] as num?)?.toInt() ?? 24,
         horizonDays: (json['horizon_days'] as num?)?.toInt() ?? 30,
         maxPerDay: (json['max_per_day'] as num?)?.toInt() ?? 0,
+        slotCapacity: (json['slot_capacity'] as num?)?.toInt() ?? 1,
       );
 
   final bool enabled;
@@ -177,6 +179,10 @@ class AvailabilitySettings {
   /// 0: no daily limit.
   final int maxPerDay;
 
+  /// The most appointments one slot takes, 1 to 50 (API 0.81.0). Always
+  /// sent back: a save without it would reset it to 1.
+  final int slotCapacity;
+
   AvailabilitySettings copyWith({
     bool? enabled,
     List<WorkingRange>? workingHours,
@@ -186,6 +192,7 @@ class AvailabilitySettings {
     int? leadTimeHours,
     int? horizonDays,
     int? maxPerDay,
+    int? slotCapacity,
   }) => AvailabilitySettings(
     enabled: enabled ?? this.enabled,
     timezone: timezone,
@@ -196,6 +203,7 @@ class AvailabilitySettings {
     leadTimeHours: leadTimeHours ?? this.leadTimeHours,
     horizonDays: horizonDays ?? this.horizonDays,
     maxPerDay: maxPerDay ?? this.maxPerDay,
+    slotCapacity: slotCapacity ?? this.slotCapacity,
   );
 
   Map<String, dynamic> toJson() => {
@@ -220,6 +228,7 @@ class AvailabilitySettings {
     'lead_time_hours': leadTimeHours,
     'horizon_days': horizonDays,
     'max_per_day': maxPerDay,
+    'slot_capacity': slotCapacity,
   };
 }
 

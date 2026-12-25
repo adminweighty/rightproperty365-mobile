@@ -109,9 +109,34 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Signing in, step 2: the emailed code. Throws [ApiFailure].
-  Future<void> verifyCode(String challengeId, String code) =>
-      _start(_repository.verifySignInCode(challengeId, code));
+  /// Signing in, step 2: the emailed code. Signed in (null), or, for an
+  /// account with two-step sign-in on, what to answer with [verifyMfa].
+  /// Throws [ApiFailure].
+  Future<SecondFactorRequired?> verifyCode(
+    String challengeId,
+    String code,
+  ) async {
+    try {
+      await _start(_repository.verifySignInCode(challengeId, code));
+      return null;
+    } on SecondFactorRequired catch (next) {
+      return next;
+    }
+  }
+
+  /// Signing in, step 3: the authenticator's code or a recovery code.
+  /// Throws [ApiFailure].
+  Future<void> verifyMfa(
+    String challengeId, {
+    String? code,
+    String? recoveryCode,
+  }) => _start(
+    _repository.verifySignInMfa(
+      challengeId,
+      code: code,
+      recoveryCode: recoveryCode,
+    ),
+  );
 
   /// Emails a new sign-in code. Throws [ApiFailure]; a 429 carries
   /// [ApiFailure.retryAfter].

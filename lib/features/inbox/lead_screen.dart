@@ -12,6 +12,7 @@ import '../auth/presentation/auth_screens.dart' show FailureBox;
 import '../contacts/contacts_screens.dart';
 import '../property_requests/presentation/request_thread.dart';
 import 'lead_repository.dart';
+import 'viewing_proposal.dart';
 import '../../core/viewer_time.dart';
 
 final _stamp = DateFormat('d MMM y, HH:mm');
@@ -153,6 +154,18 @@ class _LeadScreenState extends State<LeadScreen> {
           const SizedBox(height: Space.x3),
           FailureBox(_failure!),
         ],
+        ViewingProposalSection(
+          requestId: widget.requestId,
+          // Proposing a time moves a new request to Contacted.
+          onProposed: () async {
+            try {
+              final lead = await leads.get(widget.requestId);
+              if (mounted) setState(() => _lead = lead);
+            } on ApiFailure {
+              // The stage shown is refreshed the next time it is opened.
+            }
+          },
+        ),
         const SizedBox(height: Space.x5),
         const SectionHeading('Conversation with the customer'),
         const SizedBox(height: Space.x2),

@@ -171,6 +171,8 @@ class ApiAdminAuthRepository implements AdminAuthRepository {
     try {
       return await run();
     } on ApiFailure catch (failure) {
+      // The API's own message says how long the address is locked.
+      if (failure.code == 'SIGN_IN_LOCKED') rethrow;
       if (failure.status == 429) {
         throw failure.withMessage(
           'Too many attempts. Please wait a minute and try again.',

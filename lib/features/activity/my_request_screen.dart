@@ -195,13 +195,17 @@ class _MyRequestScreenState extends State<MyRequestScreen> {
   }
 
   static String _explain(String status) => switch (status) {
+    // API 0.78.0: RECEIVED is only a request nobody could receive yet.
     'RECEIVED' =>
-      'Your enquiry has been received. Nobody has worked on it yet.',
+      'We have your request and are finding the right person to pass it to.',
+    'SENT' => 'Your request has been sent on. They have not answered yet.',
     'IN_PROGRESS' => 'Someone is working on your enquiry.',
     'RESPONDED' =>
       'They have responded. See the conversation below, and check your '
           'email or phone.',
     'VIEWING_SCHEDULED' => 'A viewing has been arranged. See your viewings.',
-    _ => 'This enquiry is closed.',
+    'CLOSED' => 'This enquiry is closed.',
+    // A status this version does not know: the label above says it.
+    _ => 'See the status above and the conversation below.',
   };
 }

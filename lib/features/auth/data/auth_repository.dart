@@ -14,6 +14,14 @@ abstract interface class AuthRepository {
     String code,
   );
 
+  /// Signing in, step 3, only for an account with two-step sign-in on:
+  /// the authenticator's code or a recovery code.
+  Future<({User user, String token})> verifySignInMfa(
+    String challengeId, {
+    String? code,
+    String? recoveryCode,
+  });
+
   /// Emails a new code for the same challenge. The previous code stops working.
   Future<SignInChallenge> resendSignInCode(String challengeId);
 
@@ -103,6 +111,9 @@ class ApiAuthRepository implements AuthRepository {
         'EMAIL_NOT_VERIFIED' => failure.withMessage(
           'Confirm your email address first. Use the link we sent when you registered.',
         ),
+        // Ten wrong passwords lock the address for 15 minutes (API
+        // 0.71.0). The API's message says how long is left.
+        'SIGN_IN_LOCKED' => failure,
         _ when failure.status == 429 => failure.withMessage(
           'Too many attempts. Please wait a minute and try again.',
         ),
@@ -125,10 +136,37 @@ class ApiAuthRepository implements AuthRepository {
     String code,
   ) async {
     try {
+      final response = await _api.postJson('/v1/auth/login/verify', {
+        'challenge_id': challengeId,
+        'code': code.trim(),
+      });
+      if (response.body['status'] == 'MFA_REQUIRED') {
+        final methods = response.body['methods'];
+        throw SecondFactorRequired(
+          response.body['challenge_id'] as String? ?? challengeId,
+          recoveryCodes: methods is! List || methods.contains('recovery_code'),
+        );
+      }
+      return _session(response);
+    } on ApiFailure catch (failure) {
+      throw failure.status == 429
+          ? failure.withMessage(_tooManyAttempts)
+          : failure;
+    }
+  }
+
+  @override
+  Future<({User user, String token})> verifySignInMfa(
+    String challengeId, {
+    String? code,
+    String? recoveryCode,
+  }) async {
+    try {
       return _session(
-        await _api.postJson('/v1/auth/login/verify', {
+        await _api.postJson('/v1/auth/login/mfa', {
           'challenge_id': challengeId,
-          'code': code.trim(),
+          'code': ?code?.trim(),
+          'recovery_code': ?recoveryCode?.trim(),
         }),
       );
     } on ApiFailure catch (failure) {
@@ -268,8 +306,8 @@ class ApiAuthRepository implements AuthRepository {
         ),
         'SOLE_OWNER' => failure.withMessage(
           'You are the only owner of an organisation that still has members. '
-          'Remove the members first (Team, in the portal), or make another '
-          'member an owner on the website.',
+          'Remove the members first (Team, in the portal), make another '
+          'member an owner on the website, or ask us to delete it below.',
         ),
         'ADMIN_ACCOUNT_CANNOT_SELF_DELETE' => failure.withMessage(
           'An account with a platform role cannot be deleted here. Ask a Super Administrator.',

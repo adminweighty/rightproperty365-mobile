@@ -318,6 +318,7 @@ String verificationStatusLabel(String status, String? onboardingStatus) =>
 /// in that vocabulary pass straight through.
 String enquiryStatusLabel(String status) => switch (status) {
   'RECEIVED' || 'NEW_ENQUIRY' => 'New Enquiry',
+  'SENT' => 'Sent to agent or seller',
   'ROUTED' || 'ASSIGNED' => 'Assigned',
   'IN_PROGRESS' || 'RESPONDED' || 'CONTACTED' => 'Contacted',
   'VIEWING_REQUESTED' => 'Viewing Requested',

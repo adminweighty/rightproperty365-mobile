@@ -87,6 +87,9 @@ class AnalyticsTracker {
   /// Whether the person turned counting off on this phone.
   bool get optedOut => _store.read(_optOutKey) == 'true';
 
+  /// Whether a choice was ever made on this phone.
+  bool get choseOnDevice => _store.read(_optOutKey) != null;
+
   Future<void> setOptedOut(bool value) async {
     await _store.write(_optOutKey, '$value');
     if (value) _queue.clear();

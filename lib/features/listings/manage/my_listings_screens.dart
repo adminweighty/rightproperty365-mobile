@@ -12,6 +12,7 @@ import '../../../core/config.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/badge.dart';
 import '../../../core/widgets/brand.dart';
+import '../../../core/widgets/website_link.dart';
 import '../../auth/presentation/auth_screens.dart' show FailureBox;
 import '../../analytics/statistics_screen.dart' show ListingStatisticsScreen;
 import 'my_listings.dart';
@@ -209,6 +210,7 @@ class MyListingCard extends StatelessWidget {
       semanticLabel: [
         listing.title,
         status,
+        if (listing.quotaHidden) quotaHiddenLabel,
         ?warning,
         ?line,
         if (listing.branch != null) 'Branch ${listing.branch}',
@@ -235,6 +237,15 @@ class MyListingCard extends StatelessWidget {
                 key: Key('my-listing-branch-${listing.id}'),
                 style: text.bodyMedium,
               ),
+            if (listing.quotaHidden) ...[
+              const SizedBox(height: Space.x2),
+              AppBadge(
+                quotaHiddenLabel,
+                key: Key('my-listing-hidden-${listing.id}'),
+                tone: BadgeTone.accent,
+                icon: Icons.visibility_off_outlined,
+              ),
+            ],
             if (warning != null) ...[
               const SizedBox(height: Space.x2),
               AppBadge(
@@ -424,6 +435,20 @@ class _MyListingScreenState extends State<MyListingScreen> {
             style: text.bodyMedium,
           ),
         const SizedBox(height: Space.x4),
+        if (l.quotaHidden) ...[
+          _Callout(
+            key: const Key('my-listing-quota-hidden'),
+            colour: c.warningSoft,
+            text: '$quotaHiddenLabel. $quotaHiddenText',
+          ),
+          // Nothing is paid in the app: a larger package is on the website.
+          const WebsiteLink(
+            'See packages on the website',
+            '/account/subscription',
+            key: Key('my-listing-quota-web'),
+          ),
+          const SizedBox(height: Space.x2),
+        ],
         if (stateNote != null) ...[
           _Callout(
             key: const Key('my-listing-state'),

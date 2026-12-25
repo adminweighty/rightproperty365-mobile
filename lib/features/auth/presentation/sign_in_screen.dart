@@ -35,6 +35,15 @@ class _SignInScreenState extends State<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  final _mfaForm = GlobalKey<FormState>();
+  final _mfaCode = TextEditingController();
+  final _recovery = TextEditingController();
+
+  /// Set once the emailed code is accepted for an account with two-step
+  /// sign-in on; the screen then asks for the authenticator's code.
+  SecondFactorRequired? _mfa;
+  bool _useRecovery = false;
+  String? _mfaProblem;
 
   bool _sending = false;
   ApiFailure? _failure;
@@ -50,7 +59,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void dispose() {
     _tick?.cancel();
-    for (final c in [_email, _password, _code]) {
+    for (final c in [_email, _password, _code, _mfaCode, _recovery]) {
       c.dispose();
     }
     super.dispose();
@@ -75,6 +84,11 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _challenge = null;
       _codeProblem = null;
+      _mfa = null;
+      _mfaProblem = null;
+      _useRecovery = false;
+      _mfaCode.clear();
+      _recovery.clear();
       _resendWaitSeconds = 0;
       _code.clear();
       _password.clear();
@@ -118,8 +132,15 @@ class _SignInScreenState extends State<SignInScreen> {
       _failure = null;
     });
     try {
-      await AppScope.of(context).auth.verifyCode(challenge.id, _code.text);
-      if (mounted) _done();
+      final next = await AppScope.of(context).auth
+          .verifyCode(challenge.id, _code.text);
+      if (!mounted) return;
+      if (next == null) return _done();
+      _tick?.cancel();
+      setState(() {
+        _mfa = next;
+        _failure = null;
+      });
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       if (failure.code == 'CODE_EXPIRED') {
@@ -130,6 +151,42 @@ class _SignInScreenState extends State<SignInScreen> {
           _code.clear();
         });
         _codeForm.currentState!.validate();
+      } else {
+        setState(() => _failure = failure);
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _submitMfa() async {
+    final mfa = _mfa;
+    if (mfa == null || _sending) return;
+    setState(() => _mfaProblem = null);
+    if (!_mfaForm.currentState!.validate()) return;
+    setState(() {
+      _sending = true;
+      _failure = null;
+    });
+    try {
+      await AppScope.of(context).auth.verifyMfa(
+        mfa.challengeId,
+        code: _useRecovery ? null : _mfaCode.text,
+        recoveryCode: _useRecovery ? _recovery.text : null,
+      );
+      if (mounted) _done();
+    } on ApiFailure catch (failure) {
+      if (!mounted) return;
+      final problem = failure.fields['code'] ?? failure.fields['recovery_code'];
+      if (failure.code == 'CODE_EXPIRED') {
+        // Five wrong answers, or too slow: the sign-in starts again.
+        _restart(because: failure);
+      } else if (problem != null) {
+        setState(() {
+          _mfaProblem = problem;
+          _mfaCode.clear();
+        });
+        _mfaForm.currentState!.validate();
       } else {
         setState(() => _failure = failure);
       }
@@ -181,7 +238,9 @@ class _SignInScreenState extends State<SignInScreen> {
       appBar: AppBar(title: const Text('Sign in')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.x4),
-        child: challenge == null
+        child: _mfa != null
+            ? _mfaStep(context, _mfa!)
+            : challenge == null
             ? _passwordStep(context)
             : _codeStep(context, challenge),
       ),
@@ -227,6 +286,14 @@ class _SignInScreenState extends State<SignInScreen> {
                   (value ?? '').isEmpty ? 'Enter your password' : null,
             ),
             if (_failure != null) ...[gap, FailureBox(_failure!)],
+            if (_failure?.code == 'SIGN_IN_LOCKED') ...[
+              const SizedBox(height: Space.x2),
+              OutlinedButton(
+                key: const Key('sign-in-locked-reset'),
+                onPressed: () => context.push(Routes.forgotPassword),
+                child: const Text('Forgot your password?'),
+              ),
+            ],
             if (_failure?.code == 'EMAIL_NOT_VERIFIED') ...[
               const SizedBox(height: Space.x2),
               OutlinedButton(
@@ -264,6 +331,103 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The third step, only for an account with two-step sign-in on.
+  Widget _mfaStep(BuildContext context, SecondFactorRequired mfa) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    const gap = SizedBox(height: Space.x4);
+    return Form(
+      key: _mfaForm,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text('Confirm it is you', style: text.headlineSmall),
+          ),
+          const SizedBox(height: Space.x2),
+          Text(
+            _useRecovery
+                ? 'Enter one of the recovery codes you saved when you turned '
+                      'on two-step sign-in. Each works once.'
+                : 'Enter the 6-digit code from your authenticator app.',
+            style: text.bodyLarge?.copyWith(color: c.muted),
+          ),
+          gap,
+          if (_useRecovery)
+            TextFormField(
+              key: const Key('sign-in-recovery'),
+              controller: _recovery,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'Recovery code'),
+              onChanged: (_) {
+                if (_mfaProblem != null) setState(() => _mfaProblem = null);
+              },
+              onFieldSubmitted: (_) => _submitMfa(),
+              validator: (v) =>
+                  _mfaProblem ??
+                  ((v ?? '').trim().isEmpty ? 'Enter a recovery code.' : null),
+            )
+          else
+            CodeBoxes(
+              key: const Key('sign-in-mfa-code'),
+              controller: _mfaCode,
+              autofocus: true,
+              label: 'Authenticator code',
+              onChanged: (value) {
+                if (_mfaProblem != null) setState(() => _mfaProblem = null);
+                if (value.length == 6) _submitMfa();
+              },
+              onSubmitted: (_) => _submitMfa(),
+              validator: (value) =>
+                  _mfaProblem ??
+                  ((value ?? '').trim().length < 6
+                      ? 'Enter the 6-digit code.'
+                      : null),
+            ),
+          if (_failure != null) ...[gap, FailureBox(_failure!)],
+          const SizedBox(height: Space.x5),
+          FilledButton(
+            key: const Key('sign-in-mfa-submit'),
+            onPressed: _sending ? null : _submitMfa,
+            child: Text(_sending ? 'Checking…' : 'Sign in'),
+          ),
+          if (mfa.recoveryCodes)
+            TextButton(
+              key: const Key('sign-in-use-recovery'),
+              onPressed: _sending
+                  ? null
+                  : () => setState(() {
+                      _useRecovery = !_useRecovery;
+                      _mfaProblem = null;
+                      _failure = null;
+                    }),
+              child: Text(
+                _useRecovery
+                    ? 'Use the authenticator app instead'
+                    : 'Use a recovery code instead',
+              ),
+            ),
+          TextButton(
+            key: const Key('sign-in-mfa-restart'),
+            onPressed: _sending ? null : () => _restart(),
+            child: const Text('Start again'),
+          ),
+          const SizedBox(height: Space.x2),
+          Text(
+            'Lost your phone and your recovery codes? Write to support: '
+            'they can turn two-step sign-in off after checking it is you.',
+            style: text.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

@@ -391,6 +391,16 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
           (n) => n == 0 ? 'No limit' : '$n',
           (n) => s.copyWith(maxPerDay: n),
         ),
+        select(
+          'capacity',
+          'People per slot',
+          s.slotCapacity,
+          // Whatever was set elsewhere stays on offer.
+          ({1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50, s.slotCapacity}.toList()
+            ..sort()),
+          (n) => n == 1 ? 'One at a time' : '$n at the same time',
+          (n) => s.copyWith(slotCapacity: n),
+        ),
         if (failure != null) ...[
           FailureBox(failure),
           for (final f in failure.fields.entries)

@@ -174,6 +174,13 @@ const adminGroups = [
       AdminRoles.reviewModeration,
     ),
     AdminPage(
+      'unanswered-requests',
+      'Unanswered requests',
+      Icons.hourglass_empty_outlined,
+      '/admin/unanswered-requests',
+      AdminRoles.userRead,
+    ),
+    AdminPage(
       'routing-exceptions',
       'Routing exceptions',
       Icons.alt_route,
@@ -186,6 +193,20 @@ const adminGroups = [
       'Accounts',
       Icons.person_search_outlined,
       '/admin/users',
+      AdminRoles.userRead,
+    ),
+    AdminPage(
+      'organisations',
+      'Organisations',
+      Icons.apartment_outlined,
+      '/admin/organisations',
+      AdminRoles.userRead,
+    ),
+    AdminPage(
+      'deletion-requests',
+      'Deletion requests',
+      Icons.person_remove_outlined,
+      '/admin/deletion-requests',
       AdminRoles.userRead,
     ),
     AdminPage(

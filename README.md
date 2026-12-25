@@ -264,6 +264,18 @@ node tool/faq-gen.js <path to the website repo> assets/faq/faq.json
 
 A short stay's public page shows "Availability": the next 90 nights, free or not, with the same in words. It reserves nothing. A lister opens "Statistics" on one of their listings for that listing's own figures.
 
+### Sign-in, deletion and the newer API contracts (0.71 to 0.81)
+
+- **Locked sign-in (0.71).** A `429 SIGN_IN_LOCKED` shows the API's own sentence (how long the address is locked) and a "Reset your password" button, for the customer and the administrator sign-in.
+- **Two-step sign-in (0.79).** When the emailed code answers `MFA_REQUIRED`, Sign in asks for the six-digit authenticator code, or a recovery code, and sends it to `POST /v1/auth/login/mfa`. Turning the second step on or off is done on the website.
+- **Tracked deletion (0.73).** Delete Account lists what is kept from `GET /v1/me/deletion-request`, shows the deletion's reference afterwards with a link to its page on the website, and lets someone who cannot delete the account themself (the only owner of an organisation with members, or no password) ask the team, follow the request and withdraw it.
+- **Over the package limit (0.74).** A listing with `quota_hidden` says "Hidden from the public" in My listings and explains why on its page, with a link to the packages on the website.
+- **Proposing a viewing (0.77).** An enquiry that came without a time has "Viewing time": the person working it proposes one (market time), and the customer accepts, proposes another or declines under Viewings.
+- **Sent on (0.78).** The customer's request status `SENT` ("Sent to agent or seller") is shown with its own explanation; `RECEIVED` now means nobody could be found yet.
+- **Analytics choice (0.80).** "Count my visits anonymously" is saved to the account (`PUT /v1/me/analytics-choice`) when signed in, and the account's choice wins over the phone's.
+- **People per slot (0.81).** Availability has "People per slot" (`slot_capacity`), always sent back with the other settings.
+- Organisations, Deletion requests and Unanswered requests are in the administrator menu and open on the website (marked).
+
 ### What only the website does
 
 Where the app does not do something, it says so and links to the website's page (`WebsiteLink` in `lib/core/widgets/website_link.dart`), so nobody is left at a dead end (FR-043). The portal menu ends with an "On the website" heading: the lead funnel report, the contact pipeline board, books reports, detailed listing reports, and a listing's applications, hourly fees and branch. Choosing a plan and paying are always on the website.

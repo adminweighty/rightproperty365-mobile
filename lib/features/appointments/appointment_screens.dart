@@ -44,14 +44,18 @@ class AppointmentCard extends StatelessWidget {
     final waiting =
         a.status == 'RESCHEDULE_REQUESTED' && a.proposedStartUtc != null
         ? (a.proposedBy == 'CUSTOMER') == professional
-              ? 'New time proposed to you'
+              // A time proposed for a request that came without one (API
+              // 0.77.0) replaces nothing, so it is not a "new" time.
+              ? a.proposedStartUtc == a.startUtc
+                    ? 'Time proposed to you'
+                    : 'New time proposed to you'
               : 'Waiting for them to accept your new time'
         : null;
     final who = professional ? a.contactName : a.withName;
     return BrandCard(
       key: Key('appointment-${a.reference}'),
       onTap: onTap,
-      emphasised: waiting != null && waiting.startsWith('New time'),
+      emphasised: waiting != null && waiting.endsWith('proposed to you'),
       semanticLabel:
           '${a.typeLabel}: ${a.title}. ${a.statusLabel}. $when'
           '${waiting == null ? '' : '. $waiting'}',

@@ -123,6 +123,13 @@ enum ListingAction {
   final String done;
 }
 
+const quotaHiddenLabel = 'Hidden from the public';
+const quotaHiddenText =
+    'Your account has more active listings than its package allows, so '
+    'this one is not shown. Nothing was deleted: it comes back as soon as '
+    'there is room. Archive a listing you no longer need, or move to a '
+    'larger package.';
+
 /// One of the caller's listings in their list (`GET /v1/me/listings`).
 class MyListing {
   const MyListing({
@@ -135,6 +142,7 @@ class MyListing {
     this.expiry,
     this.canEdit = true,
     this.branch,
+    this.quotaHidden = false,
   });
 
   factory MyListing.fromJson(Map<String, dynamic> json) => MyListing(
@@ -151,7 +159,12 @@ class MyListing {
     expiry: ListingExpiry.fromJson(json['expiry']),
     canEdit: json['can_edit'] != false,
     branch: branchName(json['branch']),
+    quotaHidden: json['quota_hidden'] == true,
   );
+
+  /// Not shown to the public because the account has more active listings
+  /// than its package allows (API 0.74.0). Its status does not change.
+  final bool quotaHidden;
 
   final String id;
   final String slug;
@@ -184,6 +197,7 @@ class ManagedListing {
     this.expiry,
     this.publishedAt,
     this.branch,
+    this.quotaHidden = false,
   });
 
   factory ManagedListing.fromJson(Map<String, dynamic> json) {
@@ -204,6 +218,7 @@ class ManagedListing {
       expiry: ListingExpiry.fromJson(json['expiry']),
       publishedAt: DateTime.tryParse(json['published_at'] as String? ?? ''),
       branch: branchName(json['branch']),
+      quotaHidden: json['quota_hidden'] == true,
     );
   }
 
@@ -216,6 +231,9 @@ class ManagedListing {
 
   /// The public sees the listing now.
   final bool public;
+
+  /// Hidden while the account is over its package's limit (API 0.74.0).
+  final bool quotaHidden;
 
   /// What the caller may do now, for example `relist` or `pause`.
   final Set<String> actions;

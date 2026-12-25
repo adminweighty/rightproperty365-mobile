@@ -198,7 +198,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<SignInStep> login(String email, String password) async {
     if (loginFailure != null) throw loginFailure!;
     if (requireCode) return CodeRequired(challenge);
-    return const SignedIn((user: testUser, token: 'token-abc'));
+    return SignedIn((user: signInUser, token: 'token-abc'));
   }
 
   @override
@@ -208,7 +208,24 @@ class FakeAuthRepository implements AuthRepository {
   ) async {
     verifiedCode = code;
     if (verifyFailure != null) throw verifyFailure!;
+    if (requireMfa) throw const SecondFactorRequired('mfa-1');
     return (user: testUser, token: 'token-from-code');
+  }
+
+  /// When set, the emailed code leads to the authenticator step.
+  bool requireMfa = false;
+  ApiFailure? mfaFailure;
+  ({String? code, String? recoveryCode})? mfaAnswer;
+
+  @override
+  Future<({User user, String token})> verifySignInMfa(
+    String challengeId, {
+    String? code,
+    String? recoveryCode,
+  }) async {
+    mfaAnswer = (code: code, recoveryCode: recoveryCode);
+    if (mfaFailure != null) throw mfaFailure!;
+    return (user: testUser, token: 'token-from-mfa');
   }
 
   @override
@@ -247,14 +264,20 @@ class FakeAuthRepository implements AuthRepository {
     };
   }
 
+  /// Who a password sign-in answers with.
+  User signInUser = testUser;
+
   ApiFailure? deleteFailure;
   String? deletedWith;
+
+  /// The reference of the deletion's record (API 0.73.0).
+  String? deletionReference;
 
   @override
   Future<AccountDeletion> deleteAccount(String password) async {
     deletedWith = password;
     if (deleteFailure != null) throw deleteFailure!;
-    return const AccountDeletion(organisationsLeft: 1);
+    return AccountDeletion(organisationsLeft: 1, reference: deletionReference);
   }
 
   @override

@@ -51,6 +51,18 @@ class SignInChallenge {
   final int codeLength;
 }
 
+/// The emailed code was right, but the account has two-step sign-in on
+/// (API 0.79.0): no session yet. Thrown by `AuthRepository.verifySignInCode`;
+/// answer with `verifySignInMfa` and [challengeId].
+class SecondFactorRequired implements Exception {
+  const SecondFactorRequired(this.challengeId, {this.recoveryCodes = true});
+
+  final String challengeId;
+
+  /// Whether a recovery code may be used in place of the authenticator.
+  final bool recoveryCodes;
+}
+
 /// Where the email-and-password step of signing in leads.
 sealed class SignInStep {
   const SignInStep();
@@ -134,6 +146,7 @@ class User {
     this.platformRoles = const [],
     this.memberships = const [],
     this.timeZone = TimeZoneSetting.fallback,
+    this.analyticsChoice,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -165,7 +178,16 @@ class User {
         ),
     ],
     timeZone: TimeZoneSetting.fromJson(json['time_zone']),
+    analyticsChoice: switch (json['analytics']) {
+      {'choice': final String c} => c,
+      _ => null,
+    },
   );
+
+  /// Whether the person lets their visits be counted: ALLOWED, REFUSED,
+  /// or null while they have not chosen (API 0.80.0). The account's
+  /// choice wins over the phone's.
+  final String? analyticsChoice;
 
   final String id;
   final String name;
@@ -201,6 +223,7 @@ class AccountDeletion {
     this.organisationsLeft = 0,
     this.listingsWithdrawn = 0,
     this.subscriptionsCancelled = 0,
+    this.reference,
   });
 
   factory AccountDeletion.fromJson(Map<String, dynamic> json) =>
@@ -208,9 +231,17 @@ class AccountDeletion {
         organisationsLeft: json['organisations_left'] as int? ?? 0,
         listingsWithdrawn: json['listings_withdrawn'] as int? ?? 0,
         subscriptionsCancelled: json['subscriptions_cancelled'] as int? ?? 0,
+        reference: switch (json['deletion_request']) {
+          {'reference': final String r} when r.isNotEmpty => r,
+          _ => null,
+        },
       );
 
   final int organisationsLeft;
   final int listingsWithdrawn;
   final int subscriptionsCancelled;
+
+  /// The reference of the deletion's record (API 0.73.0); null from an
+  /// older server.
+  final String? reference;
 }

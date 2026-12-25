@@ -34,6 +34,7 @@ class RoutingException {
     this.stay,
     required this.createdAt,
     required this.state,
+    this.statusLabel,
     this.resolvedAt,
     this.resolutionNote,
   });
@@ -69,6 +70,7 @@ class RoutingException {
           : null,
       createdAt: _text(json['created_at']),
       state: _maybe(json['state']) ?? 'OPEN',
+      statusLabel: _maybe(json['status_label']),
       resolvedAt: _maybe(json['resolved_at']),
       resolutionNote: _maybe(json['resolution_note']),
     );
@@ -86,6 +88,10 @@ class RoutingException {
 
   /// OPEN or RESOLVED.
   final String state;
+
+  /// "Unable to route" or "Dealt with" (API 0.78.0); null from an older
+  /// server.
+  final String? statusLabel;
   final String? resolvedAt, resolutionNote;
 
   bool get open => state == 'OPEN';
